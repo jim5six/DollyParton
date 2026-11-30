@@ -54,6 +54,7 @@ static void ShowShootAgainLamp(uint32_t currentTime);
 static void ShowSpinnerLamp();
 static void ShowSaucerLamps(uint32_t currentTime);
 static void ShowDollyTargetLamps(uint32_t curretTime);
+static void ShowPopBumperLamps(uint32_t currentTime);
 static void ShowDollyBonusLamps();
 static void LightPartonBonusLamps();
 static void ShowPartonBonusLamps();
@@ -560,12 +561,13 @@ void Gameplay_ShowLamps(uint32_t currentTime)
     ShowShootAgainLamp(currentTime);
     ShowSaucerLamps(currentTime);
     ShowSpinnerLamp();
-    ShowDollyTargetLamps();
+    ShowDollyTargetLamps(currentTime);
+    ShowPopBumperLamps(currentTime);
     ShowDollyBonusLamps();
     ShowBonusXLamps();
     ShowPartonBonusLamps();
 
-    ShowLampAnimation(2, 144, currentTime, 23, false, false);
+    ShowLampAnimation(2, 144, currentTime, 23, false, false); //Jim - I think this is fighting with the ShowSaucerlamps.
 }
 
 void Gameplay_ConfigureBallSave(uint32_t durationMs, uint8_t numberOfSaves)
@@ -653,6 +655,18 @@ static void ShowDollyTargetLamps(uint32_t currentTime)
          RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
       }
    }
+}
+
+static void ShowPopBumperLamps(uint32_t currentTime)
+{
+    if (activeSong == SONG_MODE_JOLENE)
+    {
+        ShowLampAnimation(1, 144, currentTime, 23, false, false);
+    }
+    else
+    {
+        ShowLampAnimation(4, 144, currentTime, 23, false, false);
+    }
 }
 
 static void ShowDollyBonusLamps()
