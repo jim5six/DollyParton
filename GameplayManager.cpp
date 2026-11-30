@@ -661,7 +661,7 @@ static void ShowPopBumperLamps(uint32_t currentTime)
 {
     if (activeSong == SONG_MODE_JOLENE)
     {
-        ShowLampAnimation(4, 72, currentTime, 23, false, false);
+        ShowLampAnimation(4, 96, currentTime, 23, false, false);
     }
 }
 
