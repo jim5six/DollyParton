@@ -19,7 +19,7 @@ static const uint32_t skillShotDurationMs = 10000;
 static const uint32_t songAwardCountdownInterval = 100;
 static const uint32_t songAwardScoreTick = 200;
 static const uint32_t showSongDisplayTimeMs = 4000;
-static const uint8_t maxSongBonusesAllowed = 3;
+static const uint8_t maxSongBonusesAllowed = 1;
 
 static uint8_t currentPlayer = 0;
 static GameplayModuleMode currentMode = GAME_MODE_SKILL_SHOT;
@@ -211,6 +211,15 @@ bool Gameplay_ManageGameMode(uint32_t currentTime)
             {
                 audio->StopAllMusic();
                 // TODO: Play a new background song
+                unsigned short songNum = SOUND_EFFECT_BG_JOLENE;
+                if (CurrentBallInPlay == 2)
+                    songNum = SOUND_EFFECT_BG_COAT_COLORS;
+                if (CurrentBallInPlay == 3)
+                    songNum = SOUND_EFFECT_BG_9TO5;
+                if (Audio.GetBackgroundSong() != songNum)
+                {
+                    PlayBackgroundSong(songNum);
+                }
                 audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, currentTime);
                 SetMode(GAME_MODE_UNSTRUCTURED_PLAY, currentTime);
                 activeSong = SONG_MODE_NONE;
@@ -368,6 +377,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         AddToCurrentScore(500);
         spinnerIsLit = true;
         PlaySound(SOUND_EFFECT_G_STRING);
+        if (activeSong == SONG_MODE_ISLANDS)
+        {
+            AddToSongBonus(200);
+        }
         ValidateAndRegisterPlayfieldSwitch(currentTime);
         break;
 
@@ -376,6 +389,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         if (SongModeIsActive()) { AdvanceSongBonusX(); }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_A_STRING);
+        if (activeSong == SONG_MODE_ISLANDS)
+        {
+            AddToSongBonus(200);
+        }
         ValidateAndRegisterPlayfieldSwitch(currentTime);
         break;
 
@@ -384,6 +401,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         if (SongModeIsActive()) { AdvanceSongBonusX(); }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_B_STRING);
+        if (activeSong == SONG_MODE_ISLANDS)
+        {
+            AddToSongBonus(200);
+        }
         ValidateAndRegisterPlayfieldSwitch(currentTime);
         break;
 
@@ -392,6 +413,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         if (SongModeIsActive()) { AdvanceSongBonusX(); }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
+        if (activeSong == SONG_MODE_ISLANDS)
+        {
+            AddToSongBonus(200);
+        }
         ValidateAndRegisterPlayfieldSwitch(currentTime);
         break;
 
@@ -412,6 +437,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         break;
 
     case SW_D:
+        if (activeSong == SONG_MODE_DUMB_BLONDE)
+        {
+            AddToSongBonus(1000);
+        }
         if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
         {
             AddToCurrentScore(1000);
@@ -427,6 +456,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         break;
 
     case SW_O:
+        if (activeSong == SONG_MODE_DUMB_BLONDE)
+        {
+            AddToSongBonus(1000);
+        }
         if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
         {
             AddToCurrentScore(1000);
@@ -442,6 +475,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         break;
 
     case SW_L1:
+        if (activeSong == SONG_MODE_DUMB_BLONDE)
+        {
+            AddToSongBonus(1000);
+        }
         if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
         {
             AddToCurrentScore(1000);
@@ -457,6 +494,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         break;
 
     case SW_L2:
+        if (activeSong == SONG_MODE_DUMB_BLONDE)
+        {
+            AddToSongBonus(1000);
+        }
         if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
         {
             AddToCurrentScore(1000);
@@ -472,6 +513,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         break;
 
     case SW_Y:
+        if (activeSong == SONG_MODE_DUMB_BLONDE)
+        {
+            AddToSongBonus(1000);
+        }
         if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
         {
             AddToCurrentScore(1000);
