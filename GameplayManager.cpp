@@ -53,7 +53,7 @@ static void SetMode(GameplayModuleMode newMode, uint32_t currentTime);
 static void ShowShootAgainLamp(uint32_t currentTime);
 static void ShowSpinnerLamp();
 static void ShowSaucerLamps(uint32_t currentTime);
-static void ShowDollyTargetLamps();
+static void ShowDollyTargetLamps(uint32_t curretTime);
 static void ShowDollyBonusLamps();
 static void LightPartonBonusLamps();
 static void ShowPartonBonusLamps();
@@ -513,13 +513,13 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         }
         if (currentMode != GAME_MODE_SKILL_SHOT)
         {
-            AddToCurrentScore(1000);
+            AddToCurrentScore(500);
             PlaySound(SOUND_EFFECT_SNARE);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, currentTime + 1000, true);
         }
         else
         {
-            AddToCurrentScore(500);
+            AddToCurrentScore(1000);
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, currentTime + 1000, true);
         }
@@ -640,12 +640,19 @@ static void ShowSaucerLamps(uint32_t currentTime)
     }
 }
 
-static void ShowDollyTargetLamps()
+static void ShowDollyTargetLamps(uint32_t currentTime)
 {
+  if (activeSong == SONG_MODE_DUMB_BLONDE)
+  {
+    ShowLampAnimation(3, 144, currentTime, 23, false, false);
+  }
+  else
+  {
     for (uint8_t i = 0; i < DOLLY_LETTERS_COUNT; i++)
-    {
-        RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
-    }
+      {
+         RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
+      }
+   }
 }
 
 static void ShowDollyBonusLamps()
