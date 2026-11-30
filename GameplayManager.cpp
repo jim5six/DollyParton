@@ -256,7 +256,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
     case SW_L_POP_BUMPER:
         AddToCurrentScore(20);
         PlaySound(SOUND_EFFECT_BASS);
-        if (activeSong == SOUND_EFFECT_BASS)
+        if (activeSong == SONG_MODE_JOLENE)
         {
             AddToSongBonus(200);
         }
@@ -519,7 +519,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         }
         else
         {
-            AddToCurrentScore(1000);
+            AddToCurrentScore(500);
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, currentTime + 1000, true);
         }
