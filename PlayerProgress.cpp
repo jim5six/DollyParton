@@ -1,8 +1,6 @@
 #include "PlayerProgress.h"
 
 static byte bonus[PLAYER_PROGRESS_MAX_PLAYERS];
-static byte bonusMultiplier[PLAYER_PROGRESS_MAX_PLAYERS];
-static byte modeProgress[PLAYER_PROGRESS_MAX_PLAYERS];
 static SongMode litSongMode[PLAYER_PROGRESS_MAX_PLAYERS];
 static bool songModesPlayed[PLAYER_PROGRESS_MAX_PLAYERS][SONG_MODE_COUNT];
 static bool dollyLettersProgress[PLAYER_PROGRESS_MAX_PLAYERS][DOLLY_LETTERS_COUNT];
@@ -13,8 +11,6 @@ void Player_ResetGame()
     for (byte player = 0; player < PLAYER_PROGRESS_MAX_PLAYERS; ++player)
     {
         bonus[player] = 0;
-        bonusMultiplier[player] = 1;
-        modeProgress[player] = 0;
 
         for (byte letter = 0; letter < DOLLY_LETTERS_COUNT; ++letter)
             dollyLettersProgress[player][letter] = false;
@@ -24,16 +20,6 @@ void Player_ResetGame()
 
         litSongMode[player] = SONG_MODE_JOLENE;
     }
-}
-
-void Player_ResetForBall(byte playerNumber)
-{
-    if (playerNumber >= PLAYER_PROGRESS_MAX_PLAYERS)
-        return;
-
-    bonus[playerNumber] = 0;
-    bonusMultiplier[playerNumber] = 1;
-    modeProgress[playerNumber] = 0;
 }
 
 byte Player_GetBonus(byte playerNumber)

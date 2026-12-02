@@ -22,7 +22,6 @@ enum SongMode
 };
 
 void Player_ResetGame();
-void Player_ResetForBall(byte playerNumber);
 
 byte Player_GetBonus(byte playerNumber);
 void Player_SetBonus(byte playerNumber, byte bonusToAdd);
