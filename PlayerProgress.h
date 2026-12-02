@@ -8,6 +8,8 @@
 #define PLAYER_PROGRESS_MAX_PLAYERS 4
 #endif
 
+#include "RPU.h"
+
 enum SongMode
 {
     SONG_MODE_JOLENE = 0,           // Pops
@@ -20,25 +22,25 @@ enum SongMode
 };
 
 void Player_ResetGame();
-void Player_ResetForBall(uint8_t playerNumber);
+void Player_ResetForBall(byte playerNumber);
 
-uint32_t Player_GetScore(uint8_t playerNumber);
-void Player_SetScore(uint8_t playerNumber, uint32_t score);
-void Player_AddScore(uint8_t playerNumber, uint32_t points);
+unsigned long Player_GetScore(byte playerNumber);
+void Player_SetScore(byte playerNumber, unsigned long score);
+void Player_AddScore(byte playerNumber, unsigned long points);
 
-uint8_t Player_GetBonus(uint8_t playerNumber);
-void Player_SetBonus(uint8_t playerNumber, uint8_t bonusToAdd);
-void Player_AddBonus(uint8_t playerNumber, uint8_t bonusToAdd);
+byte Player_GetBonus(byte playerNumber);
+void Player_SetBonus(byte playerNumber, byte bonusToAdd);
+void Player_AddBonus(byte playerNumber, byte bonusToAdd);
 
-void Player_SpotNextDollyLetter(uint8_t playerNumber);
-bool Player_IsDollyLetterSpotted(uint8_t playerNumber, DollyLetter letter);
-bool Player_IsPartonLetterSpotted(uint8_t playerNumber, PartonLetter letter);
-void Player_SpotPartonLetter(uint8_t playerNumber, PartonLetter letter);
+void Player_SpotNextDollyLetter(byte playerNumber);
+bool Player_IsDollyLetterSpotted(byte playerNumber, DollyLetter letter);
+bool Player_IsPartonLetterSpotted(byte playerNumber, PartonLetter letter);
+void Player_SpotPartonLetter(byte playerNumber, PartonLetter letter);
 
-SongMode Player_GetLitSongMode(uint8_t playerNumber);
-void Player_CycleLitSongMode(uint8_t playerNumber);
-void Player_SetSongModePlayed(uint8_t playerNumber, SongMode songMode);
-bool Player_HasSongModeBeenPlayed(uint8_t playerNumber, SongMode songMode);
-void Player_ResetSongModePlayed(uint8_t playerNumber, SongMode songMode);
+SongMode Player_GetLitSongMode(byte playerNumber);
+void Player_CycleLitSongMode(byte playerNumber);
+void Player_SetSongModePlayed(byte playerNumber, SongMode songMode);
+bool Player_HasSongModeBeenPlayed(byte playerNumber, SongMode songMode);
+void Player_ResetSongModePlayed(byte playerNumber, SongMode songMode);
 
 #endif

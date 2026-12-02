@@ -1,5 +1,4 @@
 #include "GameplayManager.h"
-#include "RPU.h"
 #include "DollyParton.h"
 #include "DisplayHandler.h"
 #include "AudioHandler.h"
@@ -17,38 +16,38 @@ enum GameplayModuleMode
 extern unsigned long CurrentTime; //use the time from the main file
 extern byte CurrentBallInPlay;
 
-static const uint32_t BALL_SAVE_GRACE_PERIOD = 2000;
-static const uint32_t skillShotDurationMs = 10000;
-static const uint32_t songAwardCountdownInterval = 100;
-static const uint32_t songAwardScoreTick = 200;
-static const uint32_t showSongDisplayTimeMs = 4000;
-static const uint8_t maxSongBonusesAllowed = 1;
+static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
+static const unsigned long skillShotDurationMs = 10000;
+static const unsigned long songAwardCountdownInterval = 100;
+static const unsigned long songAwardScoreTick = 200;
+static const unsigned long showSongDisplayTimeMs = 4000;
+static const byte maxSongBonusesAllowed = 1;
 
-static uint8_t currentPlayer = 0;
+static byte currentPlayer = 0;
 static GameplayModuleMode currentMode = GAME_MODE_SKILL_SHOT;
-static uint32_t currentModeStartTime = 0;
+static unsigned long currentModeStartTime = 0;
 
 static SongMode activeSong = SONG_MODE_NONE;
-static uint32_t songMusicStartTime = 0;
-static uint32_t showNextSongDisplayEnd = 0;
-static uint32_t accumulatedSongBonus = 0;
-static uint8_t songBonusX = 1;
-static uint8_t songBonusesAwarded = 0;
+static unsigned long songMusicStartTime = 0;
+static unsigned long showNextSongDisplayEnd = 0;
+static unsigned long accumulatedSongBonus = 0;
+static byte songBonusX = 1;
+static byte songBonusesAwarded = 0;
 static bool songBonusAwarding = false;
-static uint32_t nextSongBonusAwardTime = 0;
+static unsigned long nextSongBonusAwardTime = 0;
 
-static uint32_t ballSaveDurationMs = 15000;
-static uint32_t ballSaveEndTime = 0;
-static uint8_t numberOfBallSavesAllowed = 0xFF;
-static uint8_t numberOfBallSavesRemaining = 0;
-static uint8_t playfieldMultiplier = 1;
+static unsigned long ballSaveDurationMs = 15000;
+static unsigned long ballSaveEndTime = 0;
+static byte numberOfBallSavesAllowed = 0xFF;
+static byte numberOfBallSavesRemaining = 0;
+static byte playfieldMultiplier = 1;
 static bool samePlayerShootsAgain = false;
 static bool spinnerIsLit = false;
 
-static uint32_t lastSwitchHitTime = 0;
-static uint32_t ballFirstSwitchHitTime = 0;
+static unsigned long lastSwitchHitTime = 0;
+static unsigned long ballFirstSwitchHitTime = 0;
 static bool ballDollyStandupProgress[DOLLY_LETTERS_COUNT] = {};
-static uint8_t ballBonusX = 1;
+static byte ballBonusX = 1;
 
 static AudioHandler *audio = 0;
 
@@ -62,8 +61,8 @@ static void ShowDollyBonusLamps();
 static void LightPartonBonusLamps();
 static void ShowPartonBonusLamps();
 static void ShowBonusXLamps();
-static void AddToCurrentScore(uint32_t points, bool useMultiplier = true);
-static void AddToSongBonus(uint32_t points, bool useMultiplier = true);
+static void AddToCurrentScore(unsigned long points, bool useMultiplier = true);
+static void AddToSongBonus(unsigned long points, bool useMultiplier = true);
 static void ValidateAndRegisterPlayfieldSwitch();
 static void PlaySound(unsigned short soundIndex);
 static void SpotDollyStandupLetter(DollyLetter letter);
@@ -107,7 +106,7 @@ void Gameplay_StartBallSave()
     numberOfBallSavesRemaining = 1;
 }
 
-void Gameplay_StartBall(uint32_t playerUp)
+void Gameplay_StartBall(unsigned long playerUp)
 {
     currentPlayer = playerUp;
         ballFirstSwitchHitTime = 0; // Reset the first switch hit time
@@ -124,7 +123,7 @@ void Gameplay_StartBall(uint32_t playerUp)
     nextSongBonusAwardTime = 0;
     showNextSongDisplayEnd = 0;
 
-    for (uint8_t i = 0; i < DOLLY_LETTERS_COUNT; i++)
+    for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
         ballDollyStandupProgress[i] = false;
     }
@@ -138,7 +137,7 @@ void Gameplay_EndBall()
 }
 
 // Get the index of the available display to the left or right.
-uint8_t Gameplay_GetAdjacentDisplayIndex(uint8_t currentPlayer)
+byte Gameplay_GetAdjacentDisplayIndex(byte currentPlayer)
 {
     if (currentPlayer == 0)
     {
@@ -179,7 +178,7 @@ bool Gameplay_ManageGameMode()
     if (songMusicStartTime && activeSong != SONG_MODE_NONE && CurrentTime > songMusicStartTime)
     {
         songMusicStartTime = 0;
-        uint8_t songNum = static_cast<uint8_t>(activeSong);
+        byte songNum = static_cast<byte>(activeSong);
         audio->PlayBackgroundSong(SOUND_EFFECT_JOLENE + songNum);
     }
 
@@ -188,7 +187,7 @@ bool Gameplay_ManageGameMode()
     {
         // TODO: Play a noise here, like applause?
 
-        uint32_t awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
+        unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
         accumulatedSongBonus -= awardAmount;
         AddToCurrentScore(awardAmount, false);
         nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
@@ -227,7 +226,7 @@ bool Gameplay_ManageGameMode()
     {
         if (CurrentTime < showNextSongDisplayEnd)
         {
-            uint8_t songNum = static_cast<uint8_t>(Player_GetLitSongMode(currentPlayer));
+            byte songNum = static_cast<byte>(Player_GetLitSongMode(currentPlayer));
             Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(currentPlayer), 500 + songNum, 0);
         }
         // Not sure if I should be calling this all the time...but let's do it for now.
@@ -240,7 +239,7 @@ bool Gameplay_ManageGameMode()
     return true;
 }
 
-void Gameplay_HandleSwitches(uint8_t switchHit)
+void Gameplay_HandleSwitches(byte switchHit)
 {
     switch (switchHit)
     {
@@ -607,7 +606,7 @@ void Gameplay_ShowLamps()
     ShowLampAnimation(2, 144, CurrentTime, 23, false, false); //Jim - I think this is fighting with the ShowSaucerlamps.
 }
 
-void Gameplay_ConfigureBallSave(uint32_t durationMs, uint8_t numberOfSaves)
+void Gameplay_ConfigureBallSave(unsigned long durationMs, byte numberOfSaves)
 {
     ballSaveDurationMs = durationMs;
     numberOfBallSavesAllowed = numberOfSaves;
@@ -625,7 +624,7 @@ bool Gameplay_PlayfieldValidated()
 }
 
 
-uint8_t Gameplay_GetActiveBonusX()
+byte Gameplay_GetActiveBonusX()
 {
     return ballBonusX;
 }
@@ -640,7 +639,7 @@ static void ShowShootAgainLamp()
 {       
     if ((ballFirstSwitchHitTime == 0 && ballSaveDurationMs) || (ballSaveEndTime && CurrentTime < ballSaveEndTime))
     {
-        uint32_t msRemaining = 5000;
+        unsigned long msRemaining = 5000;
         if (ballSaveEndTime != 0)
             msRemaining = ballSaveEndTime - CurrentTime;
         RPU_SetLampState(LAMP_SHOOT_AGAIN, 1, 0, (msRemaining < 5000) ? 100 : 500);
@@ -688,7 +687,7 @@ static void ShowDollyTargetLamps()
   }
   else
   {
-    for (uint8_t i = 0; i < DOLLY_LETTERS_COUNT; i++)
+    for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
       {
          RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
       }
@@ -705,7 +704,7 @@ static void ShowPopBumperLamps()
 
 static void ShowDollyBonusLamps()
 {
-    for (uint8_t i = 0; i < DOLLY_LETTERS_COUNT; i++)
+    for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
         RPU_SetLampState(LAMP_D_CENTER + i, Player_IsDollyLetterSpotted(currentPlayer, static_cast<DollyLetter>(i)));
     }
@@ -779,15 +778,15 @@ static void ValidateAndRegisterPlayfieldSwitch()
     }
 }
 
-static void AddToCurrentScore(uint32_t points, bool useMultiplier)
+static void AddToCurrentScore(unsigned long points, bool useMultiplier)
 {
-    uint32_t actualPoints = useMultiplier ? points * playfieldMultiplier : points;
+    unsigned long actualPoints = useMultiplier ? points * playfieldMultiplier : points;
     Player_AddScore(currentPlayer, actualPoints);
 }
 
-static void AddToSongBonus(uint32_t points, bool useMultiplier)
+static void AddToSongBonus(unsigned long points, bool useMultiplier)
 {
-    uint32_t actualPoints = useMultiplier ? points * songBonusX : points;
+    unsigned long actualPoints = useMultiplier ? points * songBonusX : points;
     accumulatedSongBonus += actualPoints;
 }
 
@@ -797,7 +796,7 @@ static void SpotDollyStandupLetter(DollyLetter letter)
 
     // If all letters are lit, award a permanent center Dolly letter
     bool allLettersLit = true;
-    for (uint8_t i = 0; i < DOLLY_LETTERS_COUNT; i++)
+    for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
         if (!ballDollyStandupProgress[i])
         {
@@ -809,7 +808,7 @@ static void SpotDollyStandupLetter(DollyLetter letter)
     {
         Player_SpotNextDollyLetter(currentPlayer);
 
-        for (uint8_t i = 0; i < DOLLY_LETTERS_COUNT; i++)
+        for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
         {
             ballDollyStandupProgress[i] = false;
         }
