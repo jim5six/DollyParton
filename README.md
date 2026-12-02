@@ -21,11 +21,11 @@ See if its possible to light just individual segments on the led displays to spe
 
 Notes: Jim - 11-30
 
-only the first song mode can be completed. the subsequent modes go on until drain. For the life of me I cant find this... I did lower the cash out number to 2 for testing but it did not change the function.
+**FIXED** only the first song mode can be completed. the subsequent modes go on until drain. For the life of me I cant find this... I did lower the cash out number to 2 for testing but it did not change the function.
 
-once the dolly targets are complete once the LAMP_1K_DOLLY_TARGET should light and additional hits should score acordingly. resets per ball
+**DONE** once the dolly targets are complete once the LAMP_1K_DOLLY_TARGET should light and additional hits should score acordingly. resets per ball
 
-once the parton lower letters are complete the LAMP_5K_PARTON_SAUCER should light and additional hits should score acordingly. should not reset per ball
+**DONE** once the parton lower letters are complete the LAMP_5K_PARTON_SAUCER should light and additional hits should score acordingly. should not reset per ball
 
 it always shows the score on the next player display even in unstructured play, which is interesting but confusing
 

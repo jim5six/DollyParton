@@ -48,6 +48,8 @@ static byte numberOfBallSavesRemaining = 0;
 static byte playfieldMultiplier = 1;
 static bool samePlayerShootsAgain = false;
 static bool spinnerIsLit = false;
+static bool dollyTargets1k = false;
+static bool partonSaucer5k = false;
 
 static unsigned long lastSwitchHitTime = 0;
 static unsigned long ballFirstSwitchHitTime = 0;
@@ -133,6 +135,8 @@ void Gameplay_StartBall(unsigned long playerUp)
     songBonusAwarding = false;
     nextSongBonusAwardTime = 0;
     showNextSongDisplayEnd = 0;
+    dollyTargets1k = false;
+    partonSaucer5k = false;
 
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
@@ -191,6 +195,18 @@ bool Gameplay_ManageGameMode()
         songMusicStartTime = 0;
         byte songNum = static_cast<byte>(activeSong);
         audio->PlayBackgroundSong(SOUND_EFFECT_JOLENE + songNum);
+    }
+
+    // If all Parton letters are spotted, light the saucer for 5k
+    if (partonSaucer5k == false &&
+        Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_P) &&
+        Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_A) &&
+        Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_R) &&
+        Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_T) &&
+        Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_O) &&
+        Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_N))
+    {
+        partonSaucer5k = true;
     }
 
     // Trickle the song award bonus over to score if it's awarding
@@ -443,7 +459,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             AddToSongBonus(1000);
         }
-        if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
+        if (dollyTargets1k)
         {
             AddToCurrentScore(1000);
         }
@@ -462,7 +478,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             AddToSongBonus(1000);
         }
-        if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
+        if (dollyTargets1k)
         {
             AddToCurrentScore(1000);
         }
@@ -481,7 +497,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             AddToSongBonus(1000);
         }
-        if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
+        if (dollyTargets1k)
         {
             AddToCurrentScore(1000);
         }
@@ -500,7 +516,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             AddToSongBonus(1000);
         }
-        if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
+        if (dollyTargets1k)
         {
             AddToCurrentScore(1000);
         }
@@ -519,7 +535,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             AddToSongBonus(1000);
         }
-        if (RPU_ReadLampState(LAMP_1K_DOLLY_TARGET))
+        if (dollyTargets1k)
         {
             AddToCurrentScore(1000);
         }
@@ -561,13 +577,13 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         if (currentMode != GAME_MODE_SKILL_SHOT)
         {
-            AddToCurrentScore(500);
+            AddToCurrentScore(partonSaucer5k ? 5000 : 500);
             PlaySound(SOUND_EFFECT_SNARE);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
         else
         {
-            AddToCurrentScore(1000);
+            AddToCurrentScore(partonSaucer5k ? 6000 : 5000); // Make sure we include extra 5k if it's lit
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
@@ -613,8 +629,6 @@ void Gameplay_ShowLamps()
     ShowDollyBonusLamps();
     ShowBonusXLamps();
     ShowPartonBonusLamps();
-
-    ShowLampAnimation(2, 144, CurrentTime, 23, false, false); // Jim - I think this is fighting with the ShowSaucerlamps.
 }
 
 void Gameplay_PlayAmbientMusic()
@@ -768,6 +782,8 @@ static void ShowSaucerLamps()
     {
         ShowLampAnimation(2, 144, CurrentTime, 23, false, false);
     }
+
+    RPU_SetLampState(LAMP_5K_PARTON_SAUCER, partonSaucer5k ? 1 : 0);
 }
 
 static void ShowDollyTargetLamps()
@@ -783,6 +799,8 @@ static void ShowDollyTargetLamps()
             RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
         }
     }
+
+    RPU_SetLampState(LAMP_1K_DOLLY_TARGET, dollyTargets1k ? 1 : 0);
 }
 
 static void ShowPopBumperLamps()
@@ -898,6 +916,7 @@ static void SpotDollyStandupLetter(DollyLetter letter)
     if (allLettersLit)
     {
         Player_SpotNextDollyLetter(CurrentPlayer);
+        dollyTargets1k = true;
 
         for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
         {
