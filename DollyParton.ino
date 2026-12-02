@@ -1985,15 +1985,7 @@ int InitNewBall(bool curStateChanged)
             RPU_SetDisplayBlank(count, 0);
         }
 
-        unsigned short songNum = SOUND_EFFECT_BG_JOLENE;
-        if (CurrentBallInPlay == 2)
-            songNum = SOUND_EFFECT_BG_COAT_COLORS;
-        if (CurrentBallInPlay == 3)
-            songNum = SOUND_EFFECT_BG_9TO5;
-        if (Audio.GetBackgroundSong() != songNum)
-        {
-            PlayBackgroundSong(songNum);
-        }
+        Gameplay_PlayAmbientMusic();
 
         BallTimeInTrough = 0;
         NumTiltWarnings = 0;

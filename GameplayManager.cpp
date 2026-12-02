@@ -29,7 +29,6 @@ static const unsigned long songAwardScoreTick = 200;
 static const unsigned long showSongDisplayTimeMs = 4000;
 static const byte maxSongBonusesAllowed = 1;
 
-static byte currentPlayer = 0;
 static GameplayModuleMode currentMode = GAME_MODE_SKILL_SHOT;
 static unsigned long currentModeStartTime = 0;
 
@@ -121,8 +120,8 @@ void Gameplay_StartBallSave()
 
 void Gameplay_StartBall(unsigned long playerUp)
 {
-    currentPlayer = playerUp;
-        ballFirstSwitchHitTime = 0; // Reset the first switch hit time
+    CurrentPlayer = playerUp;
+    ballFirstSwitchHitTime = 0; // Reset the first switch hit time
     lastSwitchHitTime = 0;
     ballSaveEndTime = 0;
     SetMode(GAME_MODE_SKILL_SHOT);
@@ -150,17 +149,17 @@ void Gameplay_EndBall()
 }
 
 // Get the index of the available display to the left or right.
-byte Gameplay_GetAdjacentDisplayIndex(byte currentPlayer)
+byte Gameplay_GetAdjacentDisplayIndex(byte CurrentPlayer)
 {
-    if (currentPlayer == 0)
+    if (CurrentPlayer == 0)
     {
         return 1;
     }
-    else if (currentPlayer == 1)
+    else if (CurrentPlayer == 1)
     {
         return 0;
     }
-    else if (currentPlayer == 2)
+    else if (CurrentPlayer == 2)
     {
         return 3;
     }
@@ -213,18 +212,9 @@ bool Gameplay_ManageGameMode()
 
             if (songBonusesAwarded == maxSongBonusesAllowed)
             {
-                audio->StopAllMusic();
-
-                unsigned short songNum = SOUND_EFFECT_BG_JOLENE;
-                if (CurrentBallInPlay == 2)
-                    songNum = SOUND_EFFECT_BG_COAT_COLORS;
-                if (CurrentBallInPlay == 3)
-                    songNum = SOUND_EFFECT_BG_9TO5;
-                if (audio->GetBackgroundSong() != songNum)
-                {
-                    audio->PlayBackgroundSong(songNum);
-                }
+                Gameplay_PlayAmbientMusic();
                 audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
+
                 SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
                 activeSong = SONG_MODE_NONE;
             }
@@ -233,19 +223,19 @@ bool Gameplay_ManageGameMode()
 
     if (SongModeIsActive())
     {
-        Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(currentPlayer), accumulatedSongBonus, 0);
+        Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), accumulatedSongBonus, 0);
     }
     else
     {
         if (CurrentTime < showNextSongDisplayEnd)
         {
-            byte songNum = static_cast<byte>(Player_GetLitSongMode(currentPlayer));
-            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(currentPlayer), 500 + songNum, 0);
+            byte songNum = static_cast<byte>(Player_GetLitSongMode(CurrentPlayer));
+            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), 500 + songNum, 0);
         }
         // Not sure if I should be calling this all the time...but let's do it for now.
         else
         {
-            Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(currentPlayer));
+            Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
         }
     }
 
@@ -344,7 +334,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_G_STRING);
         if (!SongModeIsActive())
         {
-            Player_CycleLitSongMode(currentPlayer);
+            Player_CycleLitSongMode(CurrentPlayer);
             showNextSongDisplayEnd = CurrentTime + showSongDisplayTimeMs;
             audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_CHANGED, 0, 10, CurrentTime);
         }
@@ -576,27 +566,27 @@ void Gameplay_HandleSwitches(byte switchHit)
 
         if (RPU_ReadLampState(LAMP_P_SAUCER))
         {
-            Player_SpotPartonLetter(currentPlayer, PARTON_P);
+            Player_SpotPartonLetter(CurrentPlayer, PARTON_P);
         }
         else if (RPU_ReadLampState(LAMP_A_SAUCER))
         {
-            Player_SpotPartonLetter(currentPlayer, PARTON_A);
+            Player_SpotPartonLetter(CurrentPlayer, PARTON_A);
         }
         else if (RPU_ReadLampState(LAMP_R_SAUCER))
         {
-            Player_SpotPartonLetter(currentPlayer, PARTON_R);
+            Player_SpotPartonLetter(CurrentPlayer, PARTON_R);
         }
         else if (RPU_ReadLampState(LAMP_T_SAUCER))
         {
-            Player_SpotPartonLetter(currentPlayer, PARTON_T);
+            Player_SpotPartonLetter(CurrentPlayer, PARTON_T);
         }
         else if (RPU_ReadLampState(LAMP_O_SAUCER))
         {
-            Player_SpotPartonLetter(currentPlayer, PARTON_O);
+            Player_SpotPartonLetter(CurrentPlayer, PARTON_O);
         }
         else if (RPU_ReadLampState(LAMP_N_SAUCER))
         {
-            Player_SpotPartonLetter(currentPlayer, PARTON_N);
+            Player_SpotPartonLetter(CurrentPlayer, PARTON_N);
         }
 
         ValidateAndRegisterPlayfieldSwitch();
@@ -617,6 +607,19 @@ void Gameplay_ShowLamps()
     ShowPartonBonusLamps();
 
     ShowLampAnimation(2, 144, CurrentTime, 23, false, false); //Jim - I think this is fighting with the ShowSaucerlamps.
+}
+
+void Gameplay_PlayAmbientMusic()
+{
+    unsigned short songNum = SOUND_EFFECT_BG_JOLENE;
+    if (CurrentBallInPlay == 2)
+        songNum = SOUND_EFFECT_BG_COAT_COLORS;
+    if (CurrentBallInPlay == 3)
+        songNum = SOUND_EFFECT_BG_9TO5;
+    if (audio->GetBackgroundSong() != songNum)
+    {
+        audio->PlayBackgroundSong(songNum);
+    }
 }
 
 void Gameplay_ConfigureBallSave(unsigned long durationMs, byte numberOfSaves)
@@ -787,7 +790,7 @@ static void ShowDollyBonusLamps()
 {
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
-        RPU_SetLampState(LAMP_D_CENTER + i, Player_IsDollyLetterSpotted(currentPlayer, static_cast<DollyLetter>(i)));
+        RPU_SetLampState(LAMP_D_CENTER + i, Player_IsDollyLetterSpotted(CurrentPlayer, static_cast<DollyLetter>(i)));
     }
 }
 
@@ -811,7 +814,7 @@ static void LightPartonBonusLamps()
 {
     if (RPU_ReadLampState(LAMP_P_SAUCER) && RPU_ReadLampState(LAMP_A_SAUCER) && RPU_ReadLampState(LAMP_R_SAUCER) && RPU_ReadLampState(LAMP_T_SAUCER) && RPU_ReadLampState(LAMP_O_SAUCER) && RPU_ReadLampState(LAMP_N_SAUCER))
     {
-        CurrentScores[currentPlayer] += 50000;
+        CurrentScores[CurrentPlayer] += 50000;
     }
     else if (RPU_ReadLampState(LAMP_P_SAUCER))
     {
@@ -841,12 +844,12 @@ static void LightPartonBonusLamps()
 
 static void ShowPartonBonusLamps()
 {
-    RPU_SetLampState(LAMP_P_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_P));
-    RPU_SetLampState(LAMP_A_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_A));
-    RPU_SetLampState(LAMP_R_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_R));
-    RPU_SetLampState(LAMP_T_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_T));
-    RPU_SetLampState(LAMP_PARTON_O_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_O));
-    RPU_SetLampState(LAMP_N_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_N));
+    RPU_SetLampState(LAMP_P_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_P));
+    RPU_SetLampState(LAMP_A_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_A));
+    RPU_SetLampState(LAMP_R_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_R));
+    RPU_SetLampState(LAMP_T_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_T));
+    RPU_SetLampState(LAMP_PARTON_O_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_O));
+    RPU_SetLampState(LAMP_N_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_N));
 }
 
 static void ValidateAndRegisterPlayfieldSwitch()
@@ -862,7 +865,7 @@ static void ValidateAndRegisterPlayfieldSwitch()
 static void AddToCurrentScore(unsigned long points, bool useMultiplier)
 {
     unsigned long actualPoints = useMultiplier ? points * playfieldMultiplier : points;
-    CurrentScores[currentPlayer] += actualPoints;
+    CurrentScores[CurrentPlayer] += actualPoints;
 }
 
 static void AddToSongBonus(unsigned long points, bool useMultiplier)
@@ -887,7 +890,7 @@ static void SpotDollyStandupLetter(DollyLetter letter)
     }
     if (allLettersLit)
     {
-        Player_SpotNextDollyLetter(currentPlayer);
+        Player_SpotNextDollyLetter(CurrentPlayer);
 
         for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
         {
@@ -933,7 +936,7 @@ static void StartSongMode()
     showNextSongDisplayEnd = 0;
 
     SetMode(GAME_MODE_SONG);
-    activeSong = Player_GetLitSongMode(currentPlayer);
+    activeSong = Player_GetLitSongMode(CurrentPlayer);
 
     audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_START, 0, 10, CurrentTime);
 

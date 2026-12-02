@@ -14,6 +14,7 @@ byte Gameplay_GetAdjacentDisplayIndex(byte currentPlayer);
 bool Gameplay_ManageGameMode();
 void Gameplay_HandleSwitches(byte switchHit);
 void Gameplay_ShowLamps();
+void Gameplay_PlayAmbientMusic();
 
 void Gameplay_ConfigureBallSave(unsigned long durationMs, byte numberOfSaves = 0xFF);
 void Gameplay_StartBallSave();
