@@ -13,7 +13,9 @@ enum GameplayModuleMode
     GAME_MODE_SONG
 };
 
+// Use extern to bring in the globals from the main .ino file so we can modify them here
 extern unsigned long CurrentTime; //use the time from the main file
+extern unsigned long CurrentScores[RPU_NUMBER_OF_PLAYERS_ALLOWED];
 extern byte CurrentBallInPlay;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
@@ -730,7 +732,7 @@ static void LightPartonBonusLamps()
 {
     if (RPU_ReadLampState(LAMP_P_SAUCER) && RPU_ReadLampState(LAMP_A_SAUCER) && RPU_ReadLampState(LAMP_R_SAUCER) && RPU_ReadLampState(LAMP_T_SAUCER) && RPU_ReadLampState(LAMP_O_SAUCER) && RPU_ReadLampState(LAMP_N_SAUCER))
     {
-        Player_AddScore(currentPlayer, 50000);
+        CurrentScores[currentPlayer] += 50000;
     }
     else if (RPU_ReadLampState(LAMP_P_SAUCER))
     {
@@ -781,7 +783,7 @@ static void ValidateAndRegisterPlayfieldSwitch()
 static void AddToCurrentScore(unsigned long points, bool useMultiplier)
 {
     unsigned long actualPoints = useMultiplier ? points * playfieldMultiplier : points;
-    Player_AddScore(currentPlayer, actualPoints);
+    CurrentScores[currentPlayer] += actualPoints;
 }
 
 static void AddToSongBonus(unsigned long points, bool useMultiplier)

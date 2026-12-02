@@ -1,6 +1,5 @@
 #include "PlayerProgress.h"
 
-static unsigned long score[PLAYER_PROGRESS_MAX_PLAYERS];
 static byte bonus[PLAYER_PROGRESS_MAX_PLAYERS];
 static byte bonusMultiplier[PLAYER_PROGRESS_MAX_PLAYERS];
 static byte modeProgress[PLAYER_PROGRESS_MAX_PLAYERS];
@@ -13,7 +12,6 @@ void Player_ResetGame()
 {
     for (byte player = 0; player < PLAYER_PROGRESS_MAX_PLAYERS; ++player)
     {
-        score[player] = 0;
         bonus[player] = 0;
         bonusMultiplier[player] = 1;
         modeProgress[player] = 0;
@@ -36,26 +34,6 @@ void Player_ResetForBall(byte playerNumber)
     bonus[playerNumber] = 0;
     bonusMultiplier[playerNumber] = 1;
     modeProgress[playerNumber] = 0;
-}
-
-unsigned long Player_GetScore(byte playerNumber)
-{
-    if (playerNumber >= PLAYER_PROGRESS_MAX_PLAYERS)
-        return 0;
-
-    return score[playerNumber];
-}
-
-void Player_SetScore(byte playerNumber, unsigned long value)
-{
-    if (playerNumber < PLAYER_PROGRESS_MAX_PLAYERS)
-        score[playerNumber] = value;
-}
-
-void Player_AddScore(byte playerNumber, unsigned long value)
-{
-    if (playerNumber < PLAYER_PROGRESS_MAX_PLAYERS)
-        score[playerNumber] += value;
 }
 
 byte Player_GetBonus(byte playerNumber)

@@ -2196,8 +2196,6 @@ int ManageGameMode()
 
     Gameplay_ManageGameMode();
 
-    SyncScores();
-
     if (!statusRunning && !specialAnimationRunning && NumTiltWarnings <= MaxTiltWarnings)
     {
         Gameplay_ShowLamps();
@@ -2317,8 +2315,7 @@ int CountdownBonus(boolean curStateChanged)
             // Only give sound & score if this isn't a tilt
             if (NumTiltWarnings <= MaxTiltWarnings)
             {
-                Player_AddScore(CurrentPlayer, 1000);
-                SyncScores();
+                CurrentScores[CurrentPlayer] += 1000;
             }
 
             TotalBonus -= 1;
@@ -2872,15 +2869,6 @@ int RunGamePlayMode(int curState, boolean curStateChanged)
     }
 
     return returnState;
-}
-
-// Sync the global score count with the PlayerManager. Eventually we will just use the player manager throughout.
-void SyncScores()
-{
-    for (int count = 0; count < CurrentNumPlayers; count++)
-    {
-        CurrentScores[count] = Player_GetScore(count);
-    }
 }
 
 #if (RPU_MPU_ARCHITECTURE >= 10)
