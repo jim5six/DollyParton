@@ -1949,7 +1949,7 @@ int InitNewBall(bool curStateChanged)
     // then we have to do everything to set up the new ball
     if (curStateChanged)
     {
-        Gameplay_StartBall(CurrentTime, CurrentPlayer);
+        Gameplay_StartBall(CurrentPlayer);
 
         if (GameRulesSelection == GAME_RULES_PROGRESSIVE)
         {
@@ -2194,13 +2194,13 @@ int ManageGameMode()
         break;
     }
 
-    Gameplay_ManageGameMode(CurrentTime);
+    Gameplay_ManageGameMode();
 
     SyncScores();
 
     if (!statusRunning && !specialAnimationRunning && NumTiltWarnings <= MaxTiltWarnings)
     {
-        Gameplay_ShowLamps(CurrentTime);
+        Gameplay_ShowLamps();
     }
 
     if (Display_UpdateDisplays(0xFF, false, Gameplay_PlayfieldValidated() ? false : true, (Gameplay_PlayfieldValidated() && ((CurrentTime - Display_GetLastTimeScoreChanged()) > 2000)) ? true : false))
@@ -2237,7 +2237,7 @@ int ManageGameMode()
                 else
                 {
                     // if we haven't used the ball save, and we're under the time limit, then save the ball
-                    if (Gameplay_BallSaveIsActive(CurrentTime))
+                    if (Gameplay_BallSaveIsActive())
                     {
                         RPU_PushToTimedSolenoidStack(SOL_BALL_TROUGH, BallServeSolenoidStrength, CurrentTime + 100);
                         QueueNotification(SOUND_EFFECT_BALL_SAVE, 10);
@@ -2254,7 +2254,7 @@ int ManageGameMode()
                             Display_ClearOverride(0xFF);
                             Audio.StopAllAudio();
                             // PlaySoundEffect(SOUND_EFFECT_);
-                            Gameplay_EndBall(CurrentTime);
+                            Gameplay_EndBall();
                             returnState = MACHINE_STATE_COUNTDOWN_BONUS;
                         }
                     }
@@ -2799,7 +2799,7 @@ int RunGamePlayMode(int curState, boolean curStateChanged)
     {
         returnState = HandleSystemSwitches(curState, switchHit);
         if (NumTiltWarnings <= MaxTiltWarnings)
-            Gameplay_HandleSwitches(switchHit, CurrentTime);
+            Gameplay_HandleSwitches(switchHit);
     }
 
     if (CreditResetPressStarted)

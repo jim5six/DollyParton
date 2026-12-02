@@ -14,6 +14,9 @@ enum GameplayModuleMode
     GAME_MODE_SONG
 };
 
+extern unsigned long CurrentTime; //use the time from the main file
+extern byte CurrentBallInPlay;
+
 static const uint32_t BALL_SAVE_GRACE_PERIOD = 2000;
 static const uint32_t skillShotDurationMs = 10000;
 static const uint32_t songAwardCountdownInterval = 100;
@@ -49,24 +52,24 @@ static uint8_t ballBonusX = 1;
 
 static AudioHandler *audio = 0;
 
-static void SetMode(GameplayModuleMode newMode, uint32_t currentTime);
-static void ShowShootAgainLamp(uint32_t currentTime);
+static void SetMode(GameplayModuleMode newMode);
+static void ShowShootAgainLamp();
 static void ShowSpinnerLamp();
-static void ShowSaucerLamps(uint32_t currentTime);
-static void ShowDollyTargetLamps(uint32_t curretTime);
-static void ShowPopBumperLamps(uint32_t currentTime);
+static void ShowSaucerLamps();
+static void ShowDollyTargetLamps();
+static void ShowPopBumperLamps();
 static void ShowDollyBonusLamps();
 static void LightPartonBonusLamps();
 static void ShowPartonBonusLamps();
 static void ShowBonusXLamps();
 static void AddToCurrentScore(uint32_t points, bool useMultiplier = true);
 static void AddToSongBonus(uint32_t points, bool useMultiplier = true);
-static void ValidateAndRegisterPlayfieldSwitch(uint32_t currentTime);
+static void ValidateAndRegisterPlayfieldSwitch();
 static void PlaySound(unsigned short soundIndex);
 static void SpotDollyStandupLetter(DollyLetter letter);
 static void AdvanceBonusX();
 static void AdvanceSongBonusX();
-static void StartSongMode(uint32_t currentTime);
+static void StartSongMode();
 static bool SongModeIsActive();
 
 
@@ -81,10 +84,10 @@ void Gameplay_Initialize(AudioHandler &audioHandler)
     audio = &audioHandler;
 }
 
-static void SetMode(GameplayModuleMode newMode, uint32_t currentTime)
+static void SetMode(GameplayModuleMode newMode)
 {
     currentMode = newMode;
-    currentModeStartTime = currentTime;
+    currentModeStartTime = CurrentTime;
 }
 
 static void PlaySound(unsigned short soundIndex)
@@ -93,35 +96,24 @@ static void PlaySound(unsigned short soundIndex)
         audio->PlaySound(soundIndex, AUDIO_PLAY_TYPE_WAV_TRIGGER);
 }
 
-void Gameplay_GetCurrentPlayer(uint8_t playerNumber)
+bool Gameplay_BallSaveIsActive()
 {
-    currentPlayer = playerNumber;
+    return ballSaveEndTime && CurrentTime < ballSaveEndTime + BALL_SAVE_GRACE_PERIOD;
 }
 
-void StartBallSave(uint32_t currentTime)
+void Gameplay_StartBallSave()
 {
-    ballSaveEndTime = currentTime + ballSaveDurationMs;
+    ballSaveEndTime = CurrentTime + ballSaveDurationMs;
     numberOfBallSavesRemaining = 1;
 }
 
-bool Gameplay_BallSaveIsActive(uint32_t currentTime)
-{
-    return ballSaveEndTime && currentTime < ballSaveEndTime + BALL_SAVE_GRACE_PERIOD;
-}
-
-void Gameplay_StartBallSave(uint32_t currentTime)
-{
-    ballSaveEndTime = currentTime + ballSaveDurationMs;
-    numberOfBallSavesRemaining = 1;
-}
-
-void Gameplay_StartBall(uint32_t currentTime, uint32_t playerUp)
+void Gameplay_StartBall(uint32_t playerUp)
 {
     currentPlayer = playerUp;
         ballFirstSwitchHitTime = 0; // Reset the first switch hit time
     lastSwitchHitTime = 0;
     ballSaveEndTime = 0;
-    SetMode(GAME_MODE_SKILL_SHOT, currentTime);
+    SetMode(GAME_MODE_SKILL_SHOT);
     numberOfBallSavesAllowed = 0xFF;
     ballBonusX = 1;
     songBonusX = 1;
@@ -138,10 +130,10 @@ void Gameplay_StartBall(uint32_t currentTime, uint32_t playerUp)
     }
 }
 
-void Gameplay_EndBall(uint32_t currentTime)
+void Gameplay_EndBall()
 {
     // Do this just so we are sure to leave a song mode
-    SetMode(GAME_MODE_UNSTRUCTURED_PLAY, currentTime);
+    SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
     audio->StopAllMusic();
 }
 
@@ -168,9 +160,9 @@ uint8_t Gameplay_GetAdjacentDisplayIndex(uint8_t currentPlayer)
 
 // The main gameplay handler that should be called every cycle while in game mode. 
 // Returns TRUE if the ball is still in play
-bool Gameplay_ManageGameMode(uint32_t currentTime)
+bool Gameplay_ManageGameMode()
 {
-    if (!Gameplay_BallSaveIsActive(currentTime))
+    if (!Gameplay_BallSaveIsActive())
     {
         ballSaveEndTime = 0; //TODO: Can do this cleaner, but other code uses end time as 0 to show it's not active
     }
@@ -178,13 +170,13 @@ bool Gameplay_ManageGameMode(uint32_t currentTime)
     // End skill shot mode after 10 seconds, if the player hasn't hit a switch yet
     if (currentMode == GAME_MODE_SKILL_SHOT)
     {
-        if (currentTime - currentModeStartTime > skillShotDurationMs)
+        if (CurrentTime - currentModeStartTime > skillShotDurationMs)
         {
-            SetMode(GAME_MODE_UNSTRUCTURED_PLAY, currentTime);
+            SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
         }
     }
 
-    if (songMusicStartTime && activeSong != SONG_MODE_NONE && currentTime > songMusicStartTime)
+    if (songMusicStartTime && activeSong != SONG_MODE_NONE && CurrentTime > songMusicStartTime)
     {
         songMusicStartTime = 0;
         uint8_t songNum = static_cast<uint8_t>(activeSong);
@@ -192,14 +184,14 @@ bool Gameplay_ManageGameMode(uint32_t currentTime)
     }
 
     // Trickle the song award bonus over to score if it's awarding
-    if (songBonusAwarding && nextSongBonusAwardTime && currentTime >= nextSongBonusAwardTime && accumulatedSongBonus > 0)
+    if (songBonusAwarding && nextSongBonusAwardTime && CurrentTime >= nextSongBonusAwardTime && accumulatedSongBonus > 0)
     {
         // TODO: Play a noise here, like applause?
 
         uint32_t awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
         accumulatedSongBonus -= awardAmount;
         AddToCurrentScore(awardAmount, false);
-        nextSongBonusAwardTime = currentTime + songAwardCountdownInterval;
+        nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
 
         if (accumulatedSongBonus == 0)
         {
@@ -210,18 +202,18 @@ bool Gameplay_ManageGameMode(uint32_t currentTime)
             if (songBonusesAwarded == maxSongBonusesAllowed)
             {
                 audio->StopAllMusic();
-                // TODO: Play a new background song
+
                 unsigned short songNum = SOUND_EFFECT_BG_JOLENE;
                 if (CurrentBallInPlay == 2)
                     songNum = SOUND_EFFECT_BG_COAT_COLORS;
                 if (CurrentBallInPlay == 3)
                     songNum = SOUND_EFFECT_BG_9TO5;
-                if (Audio.GetBackgroundSong() != songNum)
+                if (audio->GetBackgroundSong() != songNum)
                 {
-                    PlayBackgroundSong(songNum);
+                    audio->PlayBackgroundSong(songNum);
                 }
-                audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, currentTime);
-                SetMode(GAME_MODE_UNSTRUCTURED_PLAY, currentTime);
+                audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
+                SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
                 activeSong = SONG_MODE_NONE;
             }
         }
@@ -233,7 +225,7 @@ bool Gameplay_ManageGameMode(uint32_t currentTime)
     }
     else
     {
-        if (currentTime < showNextSongDisplayEnd)
+        if (CurrentTime < showNextSongDisplayEnd)
         {
             uint8_t songNum = static_cast<uint8_t>(Player_GetLitSongMode(currentPlayer));
             Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(currentPlayer), 500 + songNum, 0);
@@ -248,7 +240,7 @@ bool Gameplay_ManageGameMode(uint32_t currentTime)
     return true;
 }
 
-void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
+void Gameplay_HandleSwitches(uint8_t switchHit)
 {
     switch (switchHit)
     {
@@ -260,7 +252,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_L_POP_BUMPER:
@@ -270,7 +262,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_B_POP_BUMPER:
@@ -280,7 +272,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_LEFT_INLANE:
@@ -293,7 +285,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
             AddToCurrentScore(600);
         }
         PlaySound(SOUND_EFFECT_LOW_E_STRING);
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_RIGHT_INLANE:
@@ -306,7 +298,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
             AddToCurrentScore(600);
         }
         PlaySound(SOUND_EFFECT_LOW_E_STRING);
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_LEFT_OUTLANE:
@@ -319,7 +311,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
             AddToCurrentScore(1000);
         }
         PlaySound(SOUND_EFFECT_BASS);
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_RIGHT_OUTLANE:
@@ -332,7 +324,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
             AddToCurrentScore(1000);
         }
         PlaySound(SOUND_EFFECT_BASS);
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_LOWER_L_TARGET:
@@ -341,10 +333,10 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         if (!SongModeIsActive())
         {
             Player_CycleLitSongMode(currentPlayer);
-            showNextSongDisplayEnd = currentTime + showSongDisplayTimeMs;
-            audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_CHANGED, 0, 10, currentTime);
+            showNextSongDisplayEnd = CurrentTime + showSongDisplayTimeMs;
+            audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_CHANGED, 0, 10, CurrentTime);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_LOWER_R_LANE:
@@ -352,25 +344,25 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         if (SongModeIsActive()) 
         { 
             songBonusAwarding = true; 
-            nextSongBonusAwardTime = currentTime + songAwardCountdownInterval;
+            nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
         }
         else
         {
             PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_LEFT_SLING:
         AddToCurrentScore(100);
         PlaySound(SOUND_EFFECT_A_STRING);
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_RIGHT_SLING:
         AddToCurrentScore(100);
         PlaySound(SOUND_EFFECT_B_STRING);
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_DROP_1:
@@ -381,7 +373,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_DROP_2:
@@ -393,7 +385,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_DROP_3:
@@ -405,7 +397,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_DROP_4:
@@ -417,17 +409,17 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(200);
         }
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_SUPERSTAR:
         AddToCurrentScore(5000);
         PlaySound(SOUND_EFFECT_SONG_MODE_START);
-        RPU_PushToTimedSolenoidStack(SOL_DROP_BANK_RESET, 10, currentTime + 5000, true);
+        RPU_PushToTimedSolenoidStack(SOL_DROP_BANK_RESET, 10, CurrentTime + 5000, true);
 
         if (!SongModeIsActive())
         {
-            StartSongMode(currentTime);
+            StartSongMode();
         }
         break;
 
@@ -452,7 +444,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         PlaySound(SOUND_EFFECT_LOW_E_STRING);
         SpotDollyStandupLetter(DOLLY_D);
 
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_O:
@@ -471,7 +463,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         PlaySound(SOUND_EFFECT_G_STRING);
         SpotDollyStandupLetter(DOLLY_O);
 
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_L1:
@@ -490,7 +482,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         PlaySound(SOUND_EFFECT_A_STRING);
         SpotDollyStandupLetter(DOLLY_L1);
 
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_L2:
@@ -509,7 +501,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         PlaySound(SOUND_EFFECT_B_STRING);
         SpotDollyStandupLetter(DOLLY_L2);
 
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_Y:
@@ -528,7 +520,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         SpotDollyStandupLetter(DOLLY_Y);
 
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_SPINNER:
@@ -547,7 +539,7 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
             AddToSongBonus(200);
         }
     
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
         break;
         
     case SW_SAUCER:
@@ -555,19 +547,19 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
         {
             AddToSongBonus(3000);
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
-            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, currentTime + 1000, true);
+            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
         if (currentMode != GAME_MODE_SKILL_SHOT)
         {
             AddToCurrentScore(500);
             PlaySound(SOUND_EFFECT_SNARE);
-            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, currentTime + 1000, true);
+            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
         else
         {
             AddToCurrentScore(1000);
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
-            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, currentTime + 1000, true);
+            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
 
         if (RPU_ReadLampState(LAMP_P_SAUCER))
@@ -595,24 +587,24 @@ void Gameplay_HandleSwitches(uint8_t switchHit, uint32_t currentTime)
             Player_SpotPartonLetter(currentPlayer, PARTON_N);
         }
 
-        ValidateAndRegisterPlayfieldSwitch(currentTime);
+        ValidateAndRegisterPlayfieldSwitch();
 
         break;
     }
 }
 
-void Gameplay_ShowLamps(uint32_t currentTime)
+void Gameplay_ShowLamps()
 {
-    ShowShootAgainLamp(currentTime);
-    ShowSaucerLamps(currentTime);
+    ShowShootAgainLamp();
+    ShowSaucerLamps();
     ShowSpinnerLamp();
-    ShowDollyTargetLamps(currentTime);
-    ShowPopBumperLamps(currentTime);
+    ShowDollyTargetLamps();
+    ShowPopBumperLamps();
     ShowDollyBonusLamps();
     ShowBonusXLamps();
     ShowPartonBonusLamps();
 
-    ShowLampAnimation(2, 144, currentTime, 23, false, false); //Jim - I think this is fighting with the ShowSaucerlamps.
+    ShowLampAnimation(2, 144, CurrentTime, 23, false, false); //Jim - I think this is fighting with the ShowSaucerlamps.
 }
 
 void Gameplay_ConfigureBallSave(uint32_t durationMs, uint8_t numberOfSaves)
@@ -632,6 +624,7 @@ bool Gameplay_PlayfieldValidated()
     return (ballFirstSwitchHitTime != 0);
 }
 
+
 uint8_t Gameplay_GetActiveBonusX()
 {
     return ballBonusX;
@@ -643,13 +636,13 @@ uint8_t Gameplay_GetActiveBonusX()
 *
 */
 
-static void ShowShootAgainLamp(uint32_t currentTime)
+static void ShowShootAgainLamp()
 {       
-    if ((ballFirstSwitchHitTime == 0 && ballSaveDurationMs) || (ballSaveEndTime && currentTime < ballSaveEndTime))
+    if ((ballFirstSwitchHitTime == 0 && ballSaveDurationMs) || (ballSaveEndTime && CurrentTime < ballSaveEndTime))
     {
         uint32_t msRemaining = 5000;
         if (ballSaveEndTime != 0)
-            msRemaining = ballSaveEndTime - currentTime;
+            msRemaining = ballSaveEndTime - CurrentTime;
         RPU_SetLampState(LAMP_SHOOT_AGAIN, 1, 0, (msRemaining < 5000) ? 100 : 500);
     }
     else
@@ -670,7 +663,7 @@ static void ShowSpinnerLamp()
     }
 }
 
-static void ShowSaucerLamps(uint32_t currentTime)
+static void ShowSaucerLamps()
 {
     if (activeSong == SONG_MODE_COAT_OF_MANY_COLORS)
     {
@@ -683,15 +676,15 @@ static void ShowSaucerLamps(uint32_t currentTime)
     }
     else
     {
-        ShowLampAnimation(2, 144, currentTime, 23, false, false);
+        ShowLampAnimation(2, 144, CurrentTime, 23, false, false);
     }
 }
 
-static void ShowDollyTargetLamps(uint32_t currentTime)
+static void ShowDollyTargetLamps()
 {
   if (activeSong == SONG_MODE_DUMB_BLONDE)
   {
-    ShowLampAnimation(3, 144, currentTime, 23, false, false);
+    ShowLampAnimation(3, 144, CurrentTime, 23, false, false);
   }
   else
   {
@@ -702,11 +695,11 @@ static void ShowDollyTargetLamps(uint32_t currentTime)
    }
 }
 
-static void ShowPopBumperLamps(uint32_t currentTime)
+static void ShowPopBumperLamps()
 {
     if (activeSong == SONG_MODE_JOLENE)
     {
-        ShowLampAnimation(4, 96, currentTime, 23, false, false);
+        ShowLampAnimation(4, 96, CurrentTime, 23, false, false);
     }
 }
 
@@ -776,13 +769,13 @@ static void ShowPartonBonusLamps()
     RPU_SetLampState(LAMP_N_CENTER, Player_IsPartonLetterSpotted(currentPlayer, PARTON_N));
 }
 
-static void ValidateAndRegisterPlayfieldSwitch(uint32_t currentTime)
+static void ValidateAndRegisterPlayfieldSwitch()
 {
-    lastSwitchHitTime = currentTime;
+    lastSwitchHitTime = CurrentTime;
     if (ballFirstSwitchHitTime == 0)
     {
-        ballFirstSwitchHitTime = currentTime;
-        StartBallSave(currentTime);
+        ballFirstSwitchHitTime = CurrentTime;
+        Gameplay_StartBallSave();
     }
 }
 
@@ -855,16 +848,16 @@ static void AdvanceSongBonusX()
     }
 }
 
-static void StartSongMode(uint32_t currentTime)
+static void StartSongMode()
 {
     showNextSongDisplayEnd = 0;
 
-    SetMode(GAME_MODE_SONG, currentTime);
+    SetMode(GAME_MODE_SONG);
     activeSong = Player_GetLitSongMode(currentPlayer);
 
-    audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_START, 0, 10, currentTime);
+    audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_START, 0, 10, CurrentTime);
 
-    songMusicStartTime = currentTime + 1500;
+    songMusicStartTime = CurrentTime + 1500;
 }
 
 static bool SongModeIsActive()
