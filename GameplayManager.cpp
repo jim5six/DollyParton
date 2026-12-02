@@ -209,7 +209,7 @@ bool Gameplay_ManageGameMode()
             songBonusAwarding = false;
             songBonusesAwarded += 1;
 
-            if (songBonusesAwarded == maxSongBonusesAllowed)
+            if (songBonusesAwarded >= maxSongBonusesAllowed)
             {
                 Gameplay_PlayAmbientMusic();
                 audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
@@ -941,6 +941,7 @@ static void AdvanceSongBonusX()
 static void StartSongMode()
 {
     showNextSongDisplayEnd = 0;
+    songBonusesAwarded = 0;
 
     SetMode(GAME_MODE_SONG);
     activeSong = Player_GetLitSongMode(CurrentPlayer);
