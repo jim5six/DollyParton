@@ -2270,81 +2270,11 @@ int ManageGameMode()
     return returnState;
 }
 
-unsigned long CountdownStartTime = 0;
-unsigned long LastCountdownReportTime = 0;
-unsigned long BonusCountDownEndTime = 0;
-unsigned long CountdownDelayTime = 130;
-byte TotalBonus = 0;
-byte BonusRemaining = 0;
-
 int CountdownBonus(boolean curStateChanged)
 {
-    // If this is the first time through the countdown loop
-    if (curStateChanged)
-    {
-        CountdownDelayTime = 1500; // hold to show the bonus first
-        // Turn off solenoids
-        RPU_DisableSolenoidStack();
+    bool countdownComplete = Gameplay_CustomBonusCount(curStateChanged);
 
-        if (RPU_ReadSingleSwitchState(SW_SAUCER))
-        {
-            RPU_PushToSolenoidStack(SOL_SAUCER, SaucerSolenoidStrength, true);
-        }
-
-        CountdownStartTime = CurrentTime;
-        LastCountdownReportTime = CurrentTime;
-        // ShowBonusLamps();
-    
-        TotalBonus = (Player_GetBonus(CurrentPlayer)) * Gameplay_GetActiveBonusX();
-
-        BonusCountDownEndTime = 0xFFFFFFFF;
-        // Some sound cards have a special index
-        // for a "sound" that will turn off
-        // the current background drone or currently
-        // playing sound
-        //    PlaySoundEffect(SOUND_EFFECT_STOP_BACKGROUND);
-    }
-
-    if (TotalBonus != 0 && (CurrentTime - LastCountdownReportTime) > CountdownDelayTime)
-    {
-        CountdownDelayTime = 130; //speed up countdown
-
-        if (TotalBonus > 0)
-        {
-
-            // Only give sound & score if this isn't a tilt
-            if (NumTiltWarnings <= MaxTiltWarnings)
-            {
-                CurrentScores[CurrentPlayer] += 1000;
-            }
-
-            TotalBonus -= 1;
-        }
-        if (TotalBonus == 0 && BonusCountDownEndTime == 0xFFFFFFFF)
-        {
-            BonusCountDownEndTime = CurrentTime + 1000;
-        }
-        LastCountdownReportTime = CurrentTime;
-    }
-
-    Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), TotalBonus * 1000, 0);
-    Display_UpdateDisplays(0xFF, false, false, false);
-
-    if (CurrentTime > BonusCountDownEndTime)
-    {
-
-        if (DEBUG_MESSAGES)
-        {
-            Serial.write("Count down over, moving to ball over\n");
-        }
-        // Reset any lights & variables of goals that weren't completed
-        BonusCountDownEndTime = 0xFFFFFFFF;
-        RPU_EnableSolenoidStack();
-        Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
-        return MACHINE_STATE_BALL_OVER;
-    }
-
-    return MACHINE_STATE_COUNTDOWN_BONUS;
+    return countdownComplete ? MACHINE_STATE_BALL_OVER : MACHINE_STATE_COUNTDOWN_BONUS;
 }
 
 void CheckHighScores()

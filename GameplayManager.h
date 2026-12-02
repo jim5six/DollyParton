@@ -22,4 +22,6 @@ void Gameplay_EndBallSave();
 bool Gameplay_PlayfieldValidated();
 byte Gameplay_GetActiveBonusX();
 
+bool Gameplay_CustomBonusCount(bool curStateChanged);
+
 #endif

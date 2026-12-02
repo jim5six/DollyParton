@@ -16,7 +16,11 @@ enum GameplayModuleMode
 // Use extern to bring in the globals from the main .ino file so we can modify them here
 extern unsigned long CurrentTime; //use the time from the main file
 extern unsigned long CurrentScores[RPU_NUMBER_OF_PLAYERS_ALLOWED];
+extern byte CurrentPlayer;
 extern byte CurrentBallInPlay;
+extern byte MaxTiltWarnings;
+extern byte NumTiltWarnings;
+extern byte SaucerSolenoidStrength;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
 static const unsigned long skillShotDurationMs = 10000;
@@ -49,7 +53,14 @@ static bool spinnerIsLit = false;
 static unsigned long lastSwitchHitTime = 0;
 static unsigned long ballFirstSwitchHitTime = 0;
 static bool ballDollyStandupProgress[DOLLY_LETTERS_COUNT] = {};
+
+// Bonus count fields
 static byte ballBonusX = 1;
+static unsigned long CountdownStartTime = 0;
+static unsigned long LastCountdownReportTime = 0;
+static unsigned long BonusCountDownEndTime = 0;
+static unsigned long CountdownDelayTime = 130;
+static byte TotalBonus = 0;
 
 static AudioHandler *audio = 0;
 
@@ -629,6 +640,74 @@ bool Gameplay_PlayfieldValidated()
 byte Gameplay_GetActiveBonusX()
 {
     return ballBonusX;
+}
+
+// Custom bonus count function that can be called from the main loop to handle the bonus countdown. 
+// Returns TRUE if the countdown is complete and the ball can be ended.
+bool Gameplay_CustomBonusCount(bool curStateChanged)
+{
+    // If this is the first time through the countdown loop
+    if (curStateChanged)
+    {
+        CountdownDelayTime = 1500; // hold to show the bonus first
+        // Turn off solenoids
+        RPU_DisableSolenoidStack();
+
+        if (RPU_ReadSingleSwitchState(SW_SAUCER))
+        {
+            RPU_PushToSolenoidStack(SOL_SAUCER, SaucerSolenoidStrength, true);
+        }
+
+        CountdownStartTime = CurrentTime;
+        LastCountdownReportTime = CurrentTime;
+        // ShowBonusLamps();
+    
+        TotalBonus = (Player_GetBonus(CurrentPlayer)) * Gameplay_GetActiveBonusX();
+
+        BonusCountDownEndTime = 0xFFFFFFFF;
+        // Some sound cards have a special index
+        // for a "sound" that will turn off
+        // the current background drone or currently
+        // playing sound
+        //    PlaySoundEffect(SOUND_EFFECT_STOP_BACKGROUND);
+    }
+
+    if (TotalBonus != 0 && (CurrentTime - LastCountdownReportTime) > CountdownDelayTime)
+    {
+        CountdownDelayTime = 130; //speed up countdown
+
+        if (TotalBonus > 0)
+        {
+
+            // Only give sound & score if this isn't a tilt
+            if (NumTiltWarnings <= MaxTiltWarnings)
+            {
+                CurrentScores[CurrentPlayer] += 1000;
+            }
+
+            TotalBonus -= 1;
+        }
+        if (TotalBonus == 0 && BonusCountDownEndTime == 0xFFFFFFFF)
+        {
+            BonusCountDownEndTime = CurrentTime + 1000;
+        }
+        LastCountdownReportTime = CurrentTime;
+    }
+
+    Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), TotalBonus * 1000, 0);
+    Display_UpdateDisplays(0xFF, false, false, false);
+
+    if (CurrentTime > BonusCountDownEndTime)
+    {
+        // Reset any lights & variables of goals that weren't completed
+        BonusCountDownEndTime = 0xFFFFFFFF;
+        RPU_EnableSolenoidStack();
+        Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
+
+        return true;
+    }
+
+    return false;
 }
 
 /************************************************************** 
