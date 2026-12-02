@@ -14,7 +14,7 @@ enum GameplayModuleMode
 };
 
 // Use extern to bring in the globals from the main .ino file so we can modify them here
-extern unsigned long CurrentTime; //use the time from the main file
+extern unsigned long CurrentTime; // use the time from the main file
 extern unsigned long CurrentScores[RPU_NUMBER_OF_PLAYERS_ALLOWED];
 extern byte CurrentPlayer;
 extern byte CurrentBallInPlay;
@@ -83,12 +83,11 @@ static void AdvanceSongBonusX();
 static void StartSongMode();
 static bool SongModeIsActive();
 
-
-/************************************************************** 
-* 
-*    Private (static) functions
-*
-*/
+/**************************************************************
+ *
+ *    Private (static) functions
+ *
+ */
 
 void Gameplay_Initialize(AudioHandler &audioHandler)
 {
@@ -169,13 +168,13 @@ byte Gameplay_GetAdjacentDisplayIndex(byte CurrentPlayer)
     }
 }
 
-// The main gameplay handler that should be called every cycle while in game mode. 
+// The main gameplay handler that should be called every cycle while in game mode.
 // Returns TRUE if the ball is still in play
 bool Gameplay_ManageGameMode()
 {
     if (!Gameplay_BallSaveIsActive())
     {
-        ballSaveEndTime = 0; //TODO: Can do this cleaner, but other code uses end time as 0 to show it's not active
+        ballSaveEndTime = 0; // TODO: Can do this cleaner, but other code uses end time as 0 to show it's not active
     }
 
     // End skill shot mode after 10 seconds, if the player hasn't hit a switch yet
@@ -306,7 +305,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_LEFT_OUTLANE:
         if (RPU_ReadLampState(LAMP_L_OUTLANE))
         {
-            //AwardSpecial();
+            // AwardSpecial();
         }
         else
         {
@@ -319,7 +318,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_RIGHT_OUTLANE:
         if (RPU_ReadLampState(LAMP_R_OUTLANE))
         {
-            //AwardSpecial();
+            // AwardSpecial();
         }
         else
         {
@@ -343,9 +342,9 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_LOWER_R_LANE:
         AddToCurrentScore(5000);
-        if (SongModeIsActive()) 
-        { 
-            songBonusAwarding = true; 
+        if (SongModeIsActive())
+        {
+            songBonusAwarding = true;
             nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
         }
         else
@@ -380,7 +379,10 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_DROP_2:
         AdvanceBonusX();
-        if (SongModeIsActive()) { AdvanceSongBonusX(); }
+        if (SongModeIsActive())
+        {
+            AdvanceSongBonusX();
+        }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_A_STRING);
         if (activeSong == SONG_MODE_ISLANDS)
@@ -392,7 +394,10 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_DROP_3:
         AdvanceBonusX();
-        if (SongModeIsActive()) { AdvanceSongBonusX(); }
+        if (SongModeIsActive())
+        {
+            AdvanceSongBonusX();
+        }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_B_STRING);
         if (activeSong == SONG_MODE_ISLANDS)
@@ -404,7 +409,10 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_DROP_4:
         AdvanceBonusX();
-        if (SongModeIsActive()) { AdvanceSongBonusX(); }
+        if (SongModeIsActive())
+        {
+            AdvanceSongBonusX();
+        }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         if (activeSong == SONG_MODE_ISLANDS)
@@ -540,10 +548,10 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             AddToSongBonus(200);
         }
-    
+
         ValidateAndRegisterPlayfieldSwitch();
         break;
-        
+
     case SW_SAUCER:
         if (activeSong == SONG_MODE_COAT_OF_MANY_COLORS)
         {
@@ -606,7 +614,7 @@ void Gameplay_ShowLamps()
     ShowBonusXLamps();
     ShowPartonBonusLamps();
 
-    ShowLampAnimation(2, 144, CurrentTime, 23, false, false); //Jim - I think this is fighting with the ShowSaucerlamps.
+    ShowLampAnimation(2, 144, CurrentTime, 23, false, false); // Jim - I think this is fighting with the ShowSaucerlamps.
 }
 
 void Gameplay_PlayAmbientMusic()
@@ -639,13 +647,12 @@ bool Gameplay_PlayfieldValidated()
     return (ballFirstSwitchHitTime != 0);
 }
 
-
 byte Gameplay_GetActiveBonusX()
 {
     return ballBonusX;
 }
 
-// Custom bonus count function that can be called from the main loop to handle the bonus countdown. 
+// Custom bonus count function that can be called from the main loop to handle the bonus countdown.
 // Returns TRUE if the countdown is complete and the ball can be ended.
 bool Gameplay_CustomBonusCount(bool curStateChanged)
 {
@@ -664,7 +671,7 @@ bool Gameplay_CustomBonusCount(bool curStateChanged)
         CountdownStartTime = CurrentTime;
         LastCountdownReportTime = CurrentTime;
         // ShowBonusLamps();
-    
+
         TotalBonus = (Player_GetBonus(CurrentPlayer)) * Gameplay_GetActiveBonusX();
 
         BonusCountDownEndTime = 0xFFFFFFFF;
@@ -677,7 +684,7 @@ bool Gameplay_CustomBonusCount(bool curStateChanged)
 
     if (TotalBonus != 0 && (CurrentTime - LastCountdownReportTime) > CountdownDelayTime)
     {
-        CountdownDelayTime = 130; //speed up countdown
+        CountdownDelayTime = 130; // speed up countdown
 
         if (TotalBonus > 0)
         {
@@ -713,14 +720,14 @@ bool Gameplay_CustomBonusCount(bool curStateChanged)
     return false;
 }
 
-/************************************************************** 
-* 
-*    Private (static) functions
-*
-*/
+/**************************************************************
+ *
+ *    Private (static) functions
+ *
+ */
 
 static void ShowShootAgainLamp()
-{       
+{
     if ((ballFirstSwitchHitTime == 0 && ballSaveDurationMs) || (ballSaveEndTime && CurrentTime < ballSaveEndTime))
     {
         unsigned long msRemaining = 5000;
@@ -765,17 +772,17 @@ static void ShowSaucerLamps()
 
 static void ShowDollyTargetLamps()
 {
-  if (activeSong == SONG_MODE_DUMB_BLONDE)
-  {
-    ShowLampAnimation(3, 144, CurrentTime, 23, false, false);
-  }
-  else
-  {
-    for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
-      {
-         RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
-      }
-   }
+    if (activeSong == SONG_MODE_DUMB_BLONDE)
+    {
+        ShowLampAnimation(3, 144, CurrentTime, 23, false, false);
+    }
+    else
+    {
+        for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
+        {
+            RPU_SetLampState(LAMP_D_TARGET + i, ballDollyStandupProgress[i]);
+        }
+    }
 }
 
 static void ShowPopBumperLamps()
@@ -802,7 +809,7 @@ static void ShowBonusXLamps()
         RPU_SetLampState(LAMP_3X_BONUS, songBonusX >= 3 ? 1 : 0, 0, 250);
         RPU_SetLampState(LAMP_5X_BONUS, songBonusX >= 5 ? 1 : 0, 0, 250);
     }
-    else 
+    else
     {
         RPU_SetLampState(LAMP_2X_BONUS, ballBonusX >= 2 ? 1 : 0);
         RPU_SetLampState(LAMP_3X_BONUS, ballBonusX >= 3 ? 1 : 0);
