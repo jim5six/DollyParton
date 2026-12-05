@@ -1469,7 +1469,7 @@ void RunOperatorMenu()
             {
                 if (SoundSettingTimeout)
                     Audio.StopAllAudio();
-                Audio.PlaySound(SOUND_EFFECT_SPINNER, AUDIO_PLAY_TYPE_WAV_TRIGGER, SoundEffectsVolume);
+                Audio.PlaySound(SOUND_EFFECT_HIGH_E_STRING, AUDIO_PLAY_TYPE_WAV_TRIGGER, SoundEffectsVolume);
                 Audio.SetSoundFXVolume(SoundEffectsVolume);
                 SoundSettingTimeout = CurrentTime + 5000;
             }
@@ -1502,7 +1502,7 @@ void RunOperatorMenu()
         }
         else if (SoundTestSequence == 1 && CurrentTime > (SoundTestStart + 5000))
         {
-            PlaySoundEffect(SOUND_EFFECT_SPINNER);
+            PlaySoundEffect(SOUND_EFFECT_HIGH_E_STRING);
             SoundTestSequence = 2;
         }
         else if (SoundTestSequence == 2 && CurrentTime > (SoundTestStart + 10000))

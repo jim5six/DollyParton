@@ -6,13 +6,13 @@
 */
 
 #define SOUND_EFFECT_NONE                       0
-#define SOUND_EFFECT_SPINNER                    2
+//#define SOUND_EFFECT_SPINNER                    2
 #define SOUND_EFFECT_TILT                       3
 #define SOUND_EFFECT_TILT_WARNING               4
 #define SOUND_EFFECT_SCORE_TICK                 5
-#define SOUND_EFFECT_POP_BUMPER                 6
-#define SOUND_EFFECT_LEFT_SLING                 7
-#define SOUND_EFFECT_RIGHT_SLING                8
+//#define SOUND_EFFECT_POP_BUMPER                 6
+//#define SOUND_EFFECT_LEFT_SLING                 7
+//#define SOUND_EFFECT_RIGHT_SLING                8
 #define SOUND_EFFECT_BASS                       9
 #define SOUND_EFFECT_HIGHHAT                    10
 #define SOUND_EFFECT_SNARE                      11
@@ -24,8 +24,8 @@
 #define SOUND_EFFECT_B_STRING                   17
 #define SOUND_EFFECT_HIGH_E_STRING              18
 #define SOUND_EFFECT_MATCH_SPIN                 28
-#define SOUND_EFFECT_DROP_TARGET_SOUND_1        30
-#define SOUND_EFFECT_DROP_TARGET_COMPLETE       40
+//#define SOUND_EFFECT_DROP_TARGET_SOUND_1        30
+//#define SOUND_EFFECT_DROP_TARGET_COMPLETE       40
 #define SOUND_EFFECT_COIN_DROP_1                105
 #define SOUND_EFFECT_COIN_DROP_2                106
 #define SOUND_EFFECT_COIN_DROP_3                107
@@ -47,14 +47,14 @@
 #define SOUND_EFFECT_BG_JOSHUA                  403
 
 // Song Mode songs
-#define SOUND_EFFECT_JOLENE                     405
-#define SOUND_EFFECT_COAT_COLORS                406
-#define SOUND_EFFECT_JOSHUA                     407
-#define SOUND_EFFECT_ISLANDS                    408
-#define SOUND_EFFECT_DUMB_BLONDE                409
-#define SOUND_EFFECT_WRECKING_BALL              410
-#define SOUND_EFFECT_WHITE_STRIPES_JOLENE       411
-#define SOUND_EFFECT_9TO5                       412
+#define SOUND_EFFECT_JOLENE                     405 //2:41
+#define SOUND_EFFECT_COAT_COLORS                406 //2:55
+#define SOUND_EFFECT_JOSHUA                     407 //3:04
+#define SOUND_EFFECT_9to5                       408 //3:00
+#define SOUND_EFFECT_DUMB_BLONDE                409 //2:29
+#define SOUND_EFFECT_WRECKING_BALL              410 //3:55
+#define SOUND_EFFECT_WHITE_STRIPES_JOLENE       411 //3:55
+#define SOUND_EFFECT_ISLANDS                    412 //4:09
 
 #define SOUND_EFFECT_VP_ADD_PLAYER_1          325
 #define SOUND_EFFECT_VP_ADD_PLAYER_2          (SOUND_EFFECT_VP_ADD_PLAYER_1+1)

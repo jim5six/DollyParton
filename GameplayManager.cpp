@@ -213,7 +213,7 @@ bool Gameplay_ManageGameMode()
     if (songBonusAwarding && nextSongBonusAwardTime && CurrentTime >= nextSongBonusAwardTime && accumulatedSongBonus > 0)
     {
         // TODO: Play a noise here, like applause?
-
+        PlaySound(SOUND_EFFECT_APPLAUSE);
         unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
         accumulatedSongBonus -= awardAmount;
         AddToCurrentScore(awardAmount, false);
@@ -386,7 +386,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         AddToCurrentScore(500);
         spinnerIsLit = true;
         PlaySound(SOUND_EFFECT_G_STRING);
-        if (activeSong == SONG_MODE_ISLANDS)
+        if (activeSong == SONG_MODE_9to5)
         {
             AddToSongBonus(200);
         }
@@ -401,7 +401,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_A_STRING);
-        if (activeSong == SONG_MODE_ISLANDS)
+        if (activeSong == SONG_MODE_9to5)
         {
             AddToSongBonus(200);
         }
@@ -416,7 +416,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_B_STRING);
-        if (activeSong == SONG_MODE_ISLANDS)
+        if (activeSong == SONG_MODE_9to5)
         {
             AddToSongBonus(200);
         }
@@ -431,7 +431,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
-        if (activeSong == SONG_MODE_ISLANDS)
+        if (activeSong == SONG_MODE_9to5)
         {
             AddToSongBonus(200);
         }
