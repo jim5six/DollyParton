@@ -212,13 +212,6 @@ bool Gameplay_ManageGameMode()
     // Trickle the song award bonus over to score if it's awarding
     if (songBonusAwarding && nextSongBonusAwardTime && CurrentTime >= nextSongBonusAwardTime && accumulatedSongBonus > 0)
     {
-        // TODO: Play a noise here, like applause?
-        PlaySound(SOUND_EFFECT_APPLAUSE);
-        unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
-        accumulatedSongBonus -= awardAmount;
-        AddToCurrentScore(awardAmount, false);
-        nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
-
         if (accumulatedSongBonus == 0)
         {
             nextSongBonusAwardTime = 0;
@@ -234,6 +227,14 @@ bool Gameplay_ManageGameMode()
                 activeSong = SONG_MODE_NONE;
             }
         }
+        // TODO: Play a noise here, like applause?
+        PlaySound(SOUND_EFFECT_APPLAUSE);
+        unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
+        accumulatedSongBonus -= awardAmount;
+        AddToCurrentScore(awardAmount, false);
+        nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
+
+        
     }
 
     if (SongModeIsActive())
