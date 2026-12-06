@@ -212,6 +212,12 @@ bool Gameplay_ManageGameMode()
     // Trickle the song award bonus over to score if it's awarding
     if (songBonusAwarding && nextSongBonusAwardTime && CurrentTime >= nextSongBonusAwardTime && accumulatedSongBonus > 0)
     {
+        // TODO: Play a noise here, like applause?
+        PlaySound(SOUND_EFFECT_APPLAUSE);
+        unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
+        accumulatedSongBonus -= awardAmount;
+        AddToCurrentScore(awardAmount, false);
+        nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
         if (accumulatedSongBonus == 0)
         {
             nextSongBonusAwardTime = 0;
@@ -227,14 +233,6 @@ bool Gameplay_ManageGameMode()
                 activeSong = SONG_MODE_NONE;
             }
         }
-        // TODO: Play a noise here, like applause?
-        PlaySound(SOUND_EFFECT_APPLAUSE);
-        unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
-        accumulatedSongBonus -= awardAmount;
-        AddToCurrentScore(awardAmount, false);
-        nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
-
-        
     }
 
     if (SongModeIsActive())
@@ -389,7 +387,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_G_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(200);
+            AddToSongBonus(1000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -404,7 +402,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_A_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(200);
+            AddToSongBonus(1000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -419,7 +417,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_B_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(200);
+            AddToSongBonus(1000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -434,7 +432,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(200);
+            AddToSongBonus(1000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -563,7 +561,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         if (activeSong == SONG_MODE_JOSHUA)
         {
-            AddToSongBonus(200);
+            AddToSongBonus(1000);
         }
 
         ValidateAndRegisterPlayfieldSwitch();
@@ -791,7 +789,11 @@ static void ShowDollyTargetLamps()
 {
     if (activeSong == SONG_MODE_DUMB_BLONDE)
     {
-        ShowLampAnimation(3, 144, CurrentTime, 23, false, false);
+        RPU_SetLampState(LAMP_D_TARGET, 1, 0, 250);
+        RPU_SetLampState(LAMP_O_TARGET, 1, 0, 250);
+        RPU_SetLampState(LAMP_L1_TARGET, 1, 0, 250);
+        RPU_SetLampState(LAMP_L2_TARGET, 1, 0, 250);
+        RPU_SetLampState(LAMP_Y_TARGET, 1, 0, 250);
     }
     else
     {
@@ -808,7 +810,7 @@ static void ShowPopBumperLamps()
 {
     if (activeSong == SONG_MODE_JOLENE)
     {
-        ShowLampAnimation(4, 96, CurrentTime, 23, false, false);
+        ShowLampAnimation(4, 144, CurrentTime, 23, false, false);
     }
 }
 
