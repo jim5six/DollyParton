@@ -13,6 +13,7 @@
 #define LAMP_T_SAUCER                 8
 #define LAMP_O_SAUCER                 9
 #define LAMP_N_SAUCER                 10
+#define LAMP_POP_BUMPERS              11
 
 #define LAMP_5K_PARTON_SAUCER         13
 #define LAMP_1K_DOLLY_TARGET          14
