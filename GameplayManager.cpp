@@ -127,7 +127,7 @@ void Gameplay_StartBall(unsigned long playerUp)
     ballFirstSwitchHitTime = 0; // Reset the first switch hit time
     lastSwitchHitTime = 0;
     ballSaveEndTime = 0;
-    SetMode(GAME_MODE_SKILL_SHOT);
+    SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
     numberOfBallSavesAllowed = 0xFF;
     ballBonusX = 1;
     songBonusX = 1;
@@ -140,7 +140,8 @@ void Gameplay_StartBall(unsigned long playerUp)
     dollyTargets1k = false;
     partonSaucer5k = false;
     NumberOfSpins = 0;
-
+    RPU_SetDisplayCredits(SongNum);
+ 
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
         ballDollyStandupProgress[i] = false;
@@ -238,6 +239,7 @@ bool Gameplay_ManageGameMode()
         }
     }
 
+// Jim - I'd like the Song Mode Number to display on the Credits display for the entire game.
     if (SongModeIsActive())
     {
         Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), accumulatedSongBonus, 0);
@@ -247,7 +249,7 @@ bool Gameplay_ManageGameMode()
         if (CurrentTime < showNextSongDisplayEnd)
         {
             byte songNum = static_cast<byte>(Player_GetLitSongMode(CurrentPlayer));
-            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), 500 + songNum, 0);
+            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), 500 + songNum, 0); //Jim - this is why I see the 500 on the display when it shows the song mode number. Does the 500 need to be there?
         }
         // Not sure if I should be calling this all the time...but let's do it for now.
         else
@@ -566,7 +568,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         if (activeSong == SONG_MODE_JOSHUA)
         {
             NumberOfSpins += 1;
-            RPU_SetDisplayCredits(NumberOfSpins);
+            RPU_SetDisplayBallInPlay(NumberOfSpins);
 
             if (NumberOfSpins > 0 && NumberOfSpins < 11) {
                 AddToSongBonus(1000);
