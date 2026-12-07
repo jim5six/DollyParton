@@ -50,6 +50,7 @@ static bool samePlayerShootsAgain = false;
 static bool spinnerIsLit = false;
 static bool dollyTargets1k = false;
 static bool partonSaucer5k = false;
+static byte NumberOfSpins = 0;
 
 static unsigned long lastSwitchHitTime = 0;
 static unsigned long ballFirstSwitchHitTime = 0;
@@ -71,6 +72,7 @@ static void ShowSpinnerLamp();
 static void ShowSaucerLamps();
 static void ShowDollyTargetLamps();
 static void ShowPopBumperLamps();
+static void ShowInlineTargetLamps();
 static void ShowDollyBonusLamps();
 static void LightPartonBonusLamps();
 static void ShowPartonBonusLamps();
@@ -137,6 +139,7 @@ void Gameplay_StartBall(unsigned long playerUp)
     showNextSongDisplayEnd = 0;
     dollyTargets1k = false;
     partonSaucer5k = false;
+    NumberOfSpins = 0;
 
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
@@ -387,7 +390,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_G_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(2000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -402,7 +405,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_A_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(4000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -417,7 +420,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_B_STRING);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(6000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -430,15 +433,16 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
+        RPU_SetLampState(LAMP_20K_DROP_TARGET, 1, 0, 0);
         if (activeSong == SONG_MODE_9to5)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(8000);
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_SUPERSTAR:
-        AddToCurrentScore(5000);
+        AddToCurrentScore(20000);
         PlaySound(SOUND_EFFECT_SONG_MODE_START);
         RPU_PushToTimedSolenoidStack(SOL_DROP_BANK_RESET, 10, CurrentTime + 5000, true);
 
@@ -456,7 +460,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_D:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(3000);
         }
         if (dollyTargets1k)
         {
@@ -475,7 +479,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_O:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(3000);
         }
         if (dollyTargets1k)
         {
@@ -494,7 +498,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_L1:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(3000);
         }
         if (dollyTargets1k)
         {
@@ -513,7 +517,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_L2:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(3000);
         }
         if (dollyTargets1k)
         {
@@ -532,7 +536,7 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_Y:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(1000);
+            AddToSongBonus(3000);
         }
         if (dollyTargets1k)
         {
@@ -561,9 +565,25 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
         if (activeSong == SONG_MODE_JOSHUA)
         {
-            AddToSongBonus(1000);
-        }
+            NumberOfSpins += 1;
+            RPU_SetDisplayCredits(NumberOfSpins);
 
+            if (NumberOfSpins > 0 && NumberOfSpins < 11) {
+                AddToSongBonus(1000);
+            }
+            if (NumberOfSpins > 10 && NumberOfSpins < 21) {
+                AddToSongBonus(1500);
+            }
+            if (NumberOfSpins > 20 && NumberOfSpins < 31) {
+                AddToSongBonus(2000);
+            }
+            if (NumberOfSpins > 30 && NumberOfSpins < 41) {
+                AddToSongBonus(2500);
+            }
+            if (NumberOfSpins > 40) {
+                AddToSongBonus(3000);
+            }
+        }
         ValidateAndRegisterPlayfieldSwitch();
         break;
 
@@ -628,6 +648,7 @@ void Gameplay_ShowLamps()
     ShowDollyBonusLamps();
     ShowBonusXLamps();
     ShowPartonBonusLamps();
+    ShowInlineTargetLamps();
 }
 
 void Gameplay_PlayAmbientMusic()
@@ -811,6 +832,16 @@ static void ShowPopBumperLamps()
     if (activeSong == SONG_MODE_JOLENE)
     {
         ShowLampAnimation(4, 144, CurrentTime, 23, false, false);
+    }
+}
+
+static void ShowInlineTargetLamps()
+{
+    if (activeSong == SONG_MODE_9to5)
+    {
+        RPU_SetLampState(LAMP_20K_DROP_TARGET, 1, 0, 250);
+        RPU_SetLampState(LAMP_EB_DROP_TARGET, 1, 0, 250);
+        RPU_SetLampState(LAMP_SPECIAL_DROP_TARGET, 1, 0, 250);
     }
 }
 

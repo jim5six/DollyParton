@@ -19,24 +19,52 @@ There are some not used lights availbe on the light matrix so maybe the complete
 
 See if its possible to light just individual segments on the led displays to spell "5on9 1, 2, 3, 4, ..."
 
-Notes: Jim - 11-30
+Notes: Jim - updated 12-6
 
-**FIXED** only the first song mode can be completed. the subsequent modes go on until drain. For the life of me I cant find this... I did lower the cash out number to 2 for testing but it did not change the function.
+**FIXED** only the first song mode can be completed. this is fixed but id like to change the order of operations. it should end, say "completed" call out, then count bonus and play applause sond.
 
-**DONE** once the dolly targets are complete once the LAMP_1K_DOLLY_TARGET should light and additional hits should score acordingly. resets per ball
+it always shows the score on the next player display even in unstructured play, which is interesting but confusing. ok, not always... it just seems to be glitchy i guess.
 
-**DONE** once the parton lower letters are complete the LAMP_5K_PARTON_SAUCER should light and additional hits should score acordingly. should not reset per ball
+the song mode number should display in the credits display always... that way you know what it is if you want to change it. these numbers are currently 0-4 but should display as 1-5
 
-it always shows the score on the next player display even in unstructured play, which is interesting but confusing
+if a song mode jackpot is collected then the mode cannot repeat. unless all of them are completed. the next "song mode" is the wizard mode "White Stripes Jolene". Maybe the wizard mode is all the song modes running at the same time and the jackpot collect would end it and reset the modes.
 
-the song mode number should display in the credits display always... that way you know what it is if you want to change it.
+after playing for a while i think the song modes need to be more valuable. scores seem low vs effort.
 
-Should you be able to repeat the song modes? or have to do them all once to start wizard mode?
+Spinner song mode: (Spinner light blinks fast)
+1000 for 1 - 10 spins
+1500 for 11 - 20
+2000 for 21 - 30
+2500 for 31 - 40
+3000 for 41 plus
+Inline targets multiply bonus (This is what its doing now i believe)
 
-should there be a separate spinner count mode? Or which I think... the spinner song mode modified to increase bonus value every x spins or something with a cap. so 100 for the the first 10 then 200 to 20 and so on till it caps at 1000.
+Inline drop song mode: (Play Lamp animation pointing toward inline drops)
+Drop 1 - 2000
+Drop 2 - 4000
+Drop 3 - 6000
+Drop 4 - 8000
+Super Star Target - lights the 2x
+Repeats but 3x and then 5x
 
-should song modes have a timer? ends when song ends with a cash out.
+Pop Bumper mode: (Play lamp animation pointing toward pops)
+1000 each hit
+Inline targets multiply bonus (This is what its doing now i believe)
 
-Does a skill shot make sense? I don't know what to do with it...
+DOLLY targets mode: (Blink the DOLLY lamps)(Can't collect letters for standard bonus during mode)
+3000 each hit
+Inline targets multiply bonus (This is what its doing now i believe)
 
-this is my mind dump for today...
+PARTON saucer mode: (Blink the PARTON lamps)(Can't collect letters for standard bnus during mode)
+3000 each hit
+Inline targets multiply bonus (This is what its doing now i believe)
+
+Ending song modes:
+when a song mode jackpot is collected
+the song ends without a jackpot collect. jackpot value is lost.
+Drain
+
+Completing song mode:
+Only when a jackpot is collected
+
+Remove skill shot code. It feels shoe-horned in. I don't see a good use case for it.
