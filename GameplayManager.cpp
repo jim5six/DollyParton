@@ -140,7 +140,6 @@ void Gameplay_StartBall(unsigned long playerUp)
     dollyTargets1k = false;
     partonSaucer5k = false;
     NumberOfSpins = 0;
-    RPU_SetDisplayCredits(SongNum);
  
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
