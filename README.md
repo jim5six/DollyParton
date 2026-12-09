@@ -60,11 +60,22 @@ PARTON saucer mode: (Blink the PARTON lamps)(Can't collect letters for standard 
 Inline targets multiply bonus (This is what its doing now i believe)
 
 Ending song modes:
-when a song mode jackpot is collected
+when a song mode jackpot is collected.
 the song ends without a jackpot collect. jackpot value is lost.
 Drain
 
 Completing song mode:
-Only when a jackpot is collected
+Only when a jackpot is collected.
 
 Remove skill shot code. It feels shoe-horned in. I don't see a good use case for it.
+12/9 - This could be a use case for the 22k and 44k and special lights in the center. maybe rotate the lights and collect what is lit when the saucer is hit. We could make the special not a real special but have it be a skill shot jackpot value of 100k or something... maybe you can only collect each value once per game 3 balls 3 lights...
+
+Notes: 12/9
+
+Some things still to figure out:
+What lights the EB at the drop targets? this could be if a song mode jackpot is collected it lights and if you hit the superstar target it collects along with the second song mode. Or maybe second collect...
+What lights the special at the drop targets?
+What lights 22000 and 44000 in the center of the playfield and how is it collected? See above
+What lights the special in the center of the playfield and how is it collected? See above
+What lights the specials in the outlanes?
+What lights the inlanes? this could be a light bounces from one to the other based on hits so 1 is always lit. slings pops move the light...

@@ -832,7 +832,11 @@ static void ShowPopBumperLamps()
 {
     if (activeSong == SONG_MODE_JOLENE)
     {
-        ShowLampAnimation(4, 144, CurrentTime, 23, false, false);
+        RPU_SetLampState(LAMP_POP_BUMPERS, 1, 0, 250);
+    }
+    else
+    {
+        RPU_SetLampState(LAMP_POP_BUMPERS, 1, 0, 0);
     }
 }
 
@@ -843,6 +847,12 @@ static void ShowInlineTargetLamps()
         RPU_SetLampState(LAMP_20K_DROP_TARGET, 1, 0, 250);
         RPU_SetLampState(LAMP_EB_DROP_TARGET, 1, 0, 250);
         RPU_SetLampState(LAMP_SPECIAL_DROP_TARGET, 1, 0, 250);
+    }
+    else
+    {
+        RPU_SetLampState(LAMP_20K_DROP_TARGET, 0, 0, 0);
+        RPU_SetLampState(LAMP_EB_DROP_TARGET, 0, 0, 0);
+        RPU_SetLampState(LAMP_SPECIAL_DROP_TARGET, 0, 0, 0);
     }
 }
 
