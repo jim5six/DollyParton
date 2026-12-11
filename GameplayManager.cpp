@@ -127,7 +127,7 @@ void Gameplay_StartBall(unsigned long playerUp)
     ballFirstSwitchHitTime = 0; // Reset the first switch hit time
     lastSwitchHitTime = 0;
     ballSaveEndTime = 0;
-    SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
+    SetMode(GAME_MODE_SKILL_SHOT);
     numberOfBallSavesAllowed = 0xFF;
     ballBonusX = 1;
     songBonusX = 1;
@@ -601,9 +601,20 @@ void Gameplay_HandleSwitches(byte switchHit)
             PlaySound(SOUND_EFFECT_SNARE);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
-        else
+        if (currentMode == GAME_MODE_SKILL_SHOT)
         {
-            AddToCurrentScore(partonSaucer5k ? 6000 : 5000); // Make sure we include extra 5k if it's lit
+            if (RPU_ReadLampState(LAMP_22K_SKILL_SHOT))
+            {
+                AddtoCurrentScore(22000);
+            }else if (RPU_ReadLampState(LAMP_44K_SKILL_SHOT))
+            {
+                AddToCurrentScore(44000);
+            }
+            else if (RPU_ReadLampState(LAMP_SPECIAL_SKILL_SHOT))
+            {
+                AddToCurrentScore(100000);
+            }
+
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }

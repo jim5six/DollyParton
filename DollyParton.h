@@ -19,9 +19,9 @@
 #define LAMP_1K_DOLLY_TARGET          14
 #define LAMP_SPINNER_1K               15
 #define LAMP_20K_DROP_TARGET          16
-#define LAMP_22K_BONUS                17
-#define LAMP_44K_BONUS                18
-#define LAMP_SPECIAL_DOLLY_PARTON     19
+#define LAMP_22K_SKILL_SHOT           17
+#define LAMP_44K_SKILL_SHOT           18
+#define LAMP_SPECIAL_SKILL_SHOT       19
 #define LAMP_R_INLANE                 20
 #define LAMP_R_OUTLANE                21
 #define LAMP_L_INLANE                 22

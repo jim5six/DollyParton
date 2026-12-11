@@ -2080,6 +2080,7 @@ int ManageGameMode()
             SetGeneralIlluminationOn(true);
         }
 
+        PlayLampAnimation(4, 72, CurrentTime, 23, false, false);
         // The switch handler will award the skill shot
         // (when applicable) and this mode will move
         // to unstructured play when any valid switch is
