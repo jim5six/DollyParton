@@ -10,6 +10,7 @@
 #define DISPLAY_OVERRIDE_SYMMETRIC_BOUNCE   5
 #define DISPLAY_OVERRIDE_CENTER_FLASH_SLOW  6
 #define DISPLAY_OVERRIDE_CENTER_FLASH_FAST  7
+#define DISPLAY_OVERRIDE_ANIMATION_SCROLL_OFF 8
 
 #define DISPLAY_DASH_ROLLING_BLANK          1
 #define DISPLAY_DASH_INTERMITTENT_FLASH     2
@@ -23,6 +24,8 @@ byte Display_MagnitudeOfScore(unsigned long score);
 void Display_SetAnimationDisplayOrder(byte disp0, byte disp1, byte disp2, byte disp3);
 
 void Display_OverrideScoreDisplay(byte displayNum, unsigned long value, byte animationType, byte overrideMask = 0xFF);
+boolean Display_StartScoreScrollOff(byte displayNum, unsigned long value, byte targetDisplay);
+boolean Display_ScoreScrollOffComplete(byte displayNum);
 #ifdef RPU_DMD_DISPLAYS
 void Display_OverrideScoreDisplay(byte displayNum, const char *message, byte animateEffect, byte overrideMask = 0xFF);
 #endif

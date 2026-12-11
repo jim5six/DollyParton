@@ -24,8 +24,6 @@ extern byte SaucerSolenoidStrength;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
 static const unsigned long skillShotDurationMs = 10000;
-static const unsigned long songAwardCountdownInterval = 100;
-static const unsigned long songAwardScoreTick = 200;
 static const unsigned long showSongDisplayTimeMs = 4000;
 static const byte maxSongBonusesAllowed = 1;
 
@@ -36,10 +34,12 @@ static SongMode activeSong = SONG_MODE_NONE;
 static unsigned long songMusicStartTime = 0;
 static unsigned long showNextSongDisplayEnd = 0;
 static unsigned long accumulatedSongBonus = 0;
+static unsigned long songBonusAwardAmount = 0;
+static byte songBonusAwardDisplay = 0;
+static bool songBonusScrollStarted = false;
 static byte songBonusX = 1;
 static byte songBonusesAwarded = 0;
 static bool songBonusAwarding = false;
-static unsigned long nextSongBonusAwardTime = 0;
 
 static unsigned long ballSaveDurationMs = 15000;
 static unsigned long ballSaveEndTime = 0;
@@ -134,8 +134,10 @@ void Gameplay_StartBall(unsigned long playerUp)
     spinnerIsLit = false;
     activeSong = SONG_MODE_NONE;
     accumulatedSongBonus = 0;
+    songBonusAwardAmount = 0;
+    songBonusAwardDisplay = 0;
+    songBonusScrollStarted = false;
     songBonusAwarding = false;
-    nextSongBonusAwardTime = 0;
     showNextSongDisplayEnd = 0;
     dollyTargets1k = false;
     partonSaucer5k = false;
@@ -171,7 +173,7 @@ byte Gameplay_GetAdjacentDisplayIndex(byte CurrentPlayer)
     }
     else
     {
-        return 4;
+        return 2;
     }
 }
 
@@ -212,38 +214,34 @@ bool Gameplay_ManageGameMode()
         partonSaucer5k = true;
     }
 
-    // Trickle the song award bonus over to score if it's awarding
-    if (songBonusAwarding && nextSongBonusAwardTime && CurrentTime >= nextSongBonusAwardTime && accumulatedSongBonus > 0)
+    // Credit the song award bonus after its scroll animation completes.
+    if (songBonusAwarding &&
+        (!songBonusScrollStarted || Display_ScoreScrollOffComplete(songBonusAwardDisplay)))
     {
-        // TODO: Play a noise here, like applause?
         PlaySound(SOUND_EFFECT_APPLAUSE);
-        unsigned long awardAmount = (accumulatedSongBonus >= songAwardScoreTick) ? songAwardScoreTick : accumulatedSongBonus;
-        accumulatedSongBonus -= awardAmount;
-        AddToCurrentScore(awardAmount, false);
-        nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
-        if (accumulatedSongBonus == 0)
+        AddToCurrentScore(accumulatedSongBonus, false);
+        accumulatedSongBonus = 0;
+        songBonusAwardAmount = 0;
+        songBonusAwarding = false;
+        songBonusScrollStarted = false;
+        songBonusesAwarded += 1;
+
+        if (songBonusesAwarded >= maxSongBonusesAllowed)
         {
-            nextSongBonusAwardTime = 0;
-            songBonusAwarding = false;
-            songBonusesAwarded += 1;
+            Gameplay_PlayAmbientMusic();
+            audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
 
-            if (songBonusesAwarded >= maxSongBonusesAllowed)
-            {
-                Gameplay_PlayAmbientMusic();
-                audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
-
-                SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
-                activeSong = SONG_MODE_NONE;
-            }
+            SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
+            activeSong = SONG_MODE_NONE;
         }
     }
 
 // Jim - I'd like the Song Mode Number to display on the Credits display for the entire game.
-    if (SongModeIsActive())
+    if (!songBonusAwarding && SongModeIsActive())
     {
         Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), accumulatedSongBonus, 0);
     }
-    else
+    else if (!songBonusAwarding)
     {
         if (CurrentTime < showNextSongDisplayEnd)
         {
@@ -364,7 +362,12 @@ void Gameplay_HandleSwitches(byte switchHit)
         if (SongModeIsActive())
         {
             songBonusAwarding = true;
-            nextSongBonusAwardTime = CurrentTime + songAwardCountdownInterval;
+            songBonusAwardDisplay = Gameplay_GetAdjacentDisplayIndex(CurrentPlayer);
+            songBonusAwardAmount = accumulatedSongBonus;
+            songBonusScrollStarted = Display_StartScoreScrollOff(
+                songBonusAwardDisplay,
+                songBonusAwardAmount,
+                CurrentPlayer);
         }
         else
         {
