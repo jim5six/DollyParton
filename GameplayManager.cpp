@@ -37,7 +37,6 @@ static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
 static const unsigned long skillShotDurationMs = 10000;
 static const unsigned long songBonusNotificationDelayMs = 2000;
 static const unsigned long songBonusApplauseDurationMs = 3000;
-static const unsigned long showSongDisplayTimeMs = 4000;
 static const byte maxSongBonusesAllowed = 1;
 
 static GameplayModuleMode currentMode = GAME_MODE_SKILL_SHOT;
@@ -45,7 +44,6 @@ static unsigned long currentModeStartTime = 0;
 
 static SongMode activeSong = SONG_MODE_NONE;
 static unsigned long songMusicStartTime = 0;
-static unsigned long showNextSongDisplayEnd = 0;
 static unsigned long accumulatedSongBonus = 0;
 static unsigned long songBonusAwardAmount = 0;
 static byte songBonusAwardDisplay = 0;
@@ -152,7 +150,6 @@ void Gameplay_StartBall(unsigned long playerUp)
     songBonusAwardDisplay = 0;
     songBonusPhaseStartTime = 0;
     songBonusAwardPhase = SONG_BONUS_AWARD_IDLE;
-    showNextSongDisplayEnd = 0;
     dollyTargets1k = false;
     partonSaucer5k = false;
     NumberOfSpins = 0;
@@ -201,6 +198,12 @@ byte Gameplay_GetAdjacentDisplayIndex(byte CurrentPlayer)
     {
         return 2;
     }
+}
+
+void Gameplay_ShowSongModeNumberOnCredits()
+{
+    byte songModeNumber = static_cast<byte>(Player_GetLitSongMode(CurrentPlayer)) + 1;
+    RPU_SetDisplayCredits(songModeNumber, true, false);
 }
 
 // The main gameplay handler that should be called every cycle while in game mode.
@@ -271,23 +274,13 @@ bool Gameplay_ManageGameMode()
         }
     }
 
-    // Jim - I'd like the Song Mode Number to display on the Credits display for the entire game.
     if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE && SongModeIsActive())
     {
         Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), accumulatedSongBonus, 0);
     }
     else if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE)
     {
-        if (CurrentTime < showNextSongDisplayEnd)
-        {
-            byte songNum = static_cast<byte>(Player_GetLitSongMode(CurrentPlayer));
-            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), 500 + songNum, 0); // Jim - this is why I see the 500 on the display when it shows the song mode number. Does the 500 need to be there?
-        }
-        // Not sure if I should be calling this all the time...but let's do it for now.
-        else
-        {
-            Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
-        }
+        Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
     }
 
     return true;
@@ -386,7 +379,6 @@ void Gameplay_HandleSwitches(byte switchHit)
         if (!SongModeIsActive())
         {
             Player_CycleLitSongMode(CurrentPlayer);
-            showNextSongDisplayEnd = CurrentTime + showSongDisplayTimeMs;
             audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_CHANGED, 0, 10, CurrentTime);
         }
         ValidateAndRegisterPlayfieldSwitch();
@@ -1061,7 +1053,6 @@ static void AdvanceSongBonusX()
 
 static void StartSongMode()
 {
-    showNextSongDisplayEnd = 0;
     songBonusesAwarded = 0;
 
     SetMode(GAME_MODE_SONG);

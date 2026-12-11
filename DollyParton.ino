@@ -2790,6 +2790,11 @@ int RunGamePlayMode(int curState, boolean curStateChanged)
         }
     }
 
+    if (returnState == MACHINE_STATE_NORMAL_GAMEPLAY)
+    {
+        Gameplay_ShowSongModeNumberOnCredits();
+    }
+
     return returnState;
 }
 

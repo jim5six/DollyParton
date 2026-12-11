@@ -11,6 +11,7 @@ void Gameplay_Initialize(AudioHandler &audioHandler);
 void Gameplay_StartBall(unsigned long playerUp);
 void Gameplay_EndBall();
 byte Gameplay_GetAdjacentDisplayIndex(byte currentPlayer);
+void Gameplay_ShowSongModeNumberOnCredits();
 bool Gameplay_ManageGameMode();
 void Gameplay_HandleSwitches(byte switchHit);
 void Gameplay_ShowLamps();
