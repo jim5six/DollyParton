@@ -21,7 +21,6 @@
 #define DISPLAY_NUMBER_OF_PLAYER_DISPLAYS   RPU_NUMBER_OF_PLAYER_DISPLAYS
 #endif
 
-
 extern unsigned long CurrentTime;
 extern unsigned long CurrentScores[RPU_NUMBER_OF_PLAYERS_ALLOWED];
 extern unsigned long BallFirstSwitchHitTime;
@@ -48,6 +47,10 @@ byte ScoreOverrideStatus = 0;
 byte ScoreAnimation[4] = {0, 0, 0, 0};
 byte AnimationDisplayOrder[4] = {0, 1, 2, 3};
 byte OverrideMask[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+unsigned long ScrollOffStartTime[4] = {0, 0, 0, 0};
+byte ScrollOffDirectionLeft[4] = {0, 0, 0, 0};
+byte ScrollOffActive[4] = {0, 0, 0, 0};
+byte ScrollOffComplete[4] = {0, 0, 0, 0};
 byte LastScrollPhase[RPU_NUMBER_OF_PLAYER_DISPLAYS] = {0};
 
 boolean DisplayAchievements = false;
@@ -91,8 +94,12 @@ unsigned long Display_GetLastTimeScoreChanged() {
 
 
 void Display_OverrideScoreDisplay(byte displayNum, unsigned long value, byte animationType, byte overrideMask) {
-  if (displayNum > (DISPLAY_NUMBER_OF_PLAYER_DISPLAYS-1)) return;
+  if (displayNum >= DISPLAY_NUMBER_OF_PLAYER_DISPLAYS) return;
 
+  if (ScrollOffActive[displayNum]) {
+    ScrollOffActive[displayNum] = false;
+    ScrollOffComplete[displayNum] = true;
+  }
   ScoreOverrideStatus |= (0x01 << displayNum);
   ScoreAnimation[displayNum] = animationType;
   ScoreOverrideValue[displayNum] = value;
@@ -100,11 +107,46 @@ void Display_OverrideScoreDisplay(byte displayNum, unsigned long value, byte ani
   OverrideMask[displayNum] = overrideMask;
 }
 
+boolean Display_StartScoreScrollOff(byte displayNum, unsigned long value, byte targetDisplay) {
+  if (displayNum >= DISPLAY_NUMBER_OF_PLAYER_DISPLAYS || targetDisplay >= DISPLAY_NUMBER_OF_PLAYER_DISPLAYS) return false;
+
+#ifdef RPU_DMD_DISPLAYS
+  return false;
+#else
+  ScoreOverrideStatus |= (0x01 << displayNum);
+  ScoreAnimation[displayNum] = DISPLAY_OVERRIDE_ANIMATION_SCROLL_OFF;
+  ScoreOverrideValue[displayNum] = value;
+  LastAnimationSeed[displayNum] = 255;
+  OverrideMask[displayNum] = 0xFF;
+  ScrollOffStartTime[displayNum] = CurrentTime;
+  ScrollOffDirectionLeft[displayNum] = displayNum > targetDisplay;
+  ScrollOffActive[displayNum] = true;
+  ScrollOffComplete[displayNum] = false;
+  return true;
+#endif
+}
+
+boolean Display_ScoreScrollOffComplete(byte displayNum) {
+  if (displayNum >= DISPLAY_NUMBER_OF_PLAYER_DISPLAYS) return false;
+  return ScrollOffComplete[displayNum];
+}
+
 
 void Display_ClearOverride(byte displayNum) {
   if (displayNum==0xFF) {
     ScoreOverrideStatus = 0;
+    for (byte count = 0; count < DISPLAY_NUMBER_OF_PLAYER_DISPLAYS; count++) {
+      if (ScrollOffActive[count]) {
+        ScrollOffActive[count] = false;
+        ScrollOffComplete[count] = true;
+      }
+    }
   } else {
+    if (displayNum >= DISPLAY_NUMBER_OF_PLAYER_DISPLAYS) return;
+    if (ScrollOffActive[displayNum]) {
+      ScrollOffActive[displayNum] = false;
+      ScrollOffComplete[displayNum] = true;
+    }
     ScoreOverrideStatus &= ~(0x01 << displayNum);
   }
 }
@@ -117,6 +159,15 @@ byte GetDisplayMask(byte numDigits) {
 #else
     displayMask |= (0x20 >> digitCount);
 #endif
+  }
+  return displayMask;
+}
+
+byte GetDisplayMask(byte numDigits, byte totalDigits) {
+  byte displayMask = 0;
+  byte firstDigitBit = 1 << (totalDigits - 1);
+  for (byte digitCount = 0; digitCount < numDigits; digitCount++) {
+    displayMask |= firstDigitBit >> digitCount;
   }
   return displayMask;
 }
@@ -139,7 +190,43 @@ void ShowAnimatedValue(byte displayNum, unsigned long displayScore, byte animati
 
   byte numDigits = Display_MagnitudeOfScore(displayScore);
   if (numDigits == 0) numDigits = 1;
-  if (numDigits < (DISPLAY_NUM_DIGITS - 1) && animationType == DISPLAY_OVERRIDE_ANIMATION_BOUNCE) {
+  if (animationType == DISPLAY_OVERRIDE_ANIMATION_SCROLL_OFF) {
+    byte displayDigits = DISPLAY_NUM_DIGITS;
+    byte visibleDigits = (numDigits < displayDigits) ? numDigits : displayDigits;
+    byte completionPhase = ScrollOffDirectionLeft[displayNum] ? displayDigits : visibleDigits;
+    unsigned long elapsedPhase = (CurrentTime - ScrollOffStartTime[displayNum]) / 80;
+    byte animationPhase = (elapsedPhase > completionPhase) ? completionPhase : elapsedPhase;
+
+    if (animationPhase != LastAnimationSeed[displayNum]) {
+      LastAnimationSeed[displayNum] = animationPhase;
+      if (animationPhase >= completionPhase) {
+        RPU_SetDisplayBlank(displayNum, 0x00);
+        ScrollOffActive[displayNum] = false;
+        ScrollOffComplete[displayNum] = true;
+        ScoreOverrideStatus &= ~(0x01 << displayNum);
+      } else {
+        unsigned long displayMaximum = 1;
+        for (byte digitCount = 0; digitCount < displayDigits; digitCount++) {
+          displayMaximum *= 10;
+        }
+        displayMaximum -= 1;
+
+        unsigned long shiftedScore = displayScore;
+        displayMask = GetDisplayMask(visibleDigits, displayDigits);
+        for (byte shiftCount = 0; shiftCount < animationPhase; shiftCount++) {
+          if (ScrollOffDirectionLeft[displayNum]) {
+            shiftedScore = (shiftedScore % (displayMaximum + 1)) * 10;
+            displayMask >>= 1;
+          } else {
+            shiftedScore /= 10;
+            displayMask <<= 1;
+          }
+        }
+        RPU_SetDisplay(displayNum, shiftedScore, false);
+        RPU_SetDisplayBlank(displayNum, displayMask);
+      }
+    }
+  } else if (numDigits < (DISPLAY_NUM_DIGITS - 1) && animationType == DISPLAY_OVERRIDE_ANIMATION_BOUNCE) {
     // This score is going to be animated (back and forth)
     overrideAnimationSeed = (CurrentTime / 250) % (2 * DISPLAY_NUM_DIGITS - 2 * numDigits);
     if (overrideAnimationSeed != LastAnimationSeed[displayNum]) {
