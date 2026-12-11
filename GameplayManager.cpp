@@ -6,11 +6,22 @@
 #include "SoundIDs.h"
 #include "LampAnimationAPI.h"
 
+// temp flag to let me test modes easier
+#define MODE_DEBUG 1
+
 enum GameplayModuleMode
 {
     GAME_MODE_SKILL_SHOT,
     GAME_MODE_UNSTRUCTURED_PLAY,
     GAME_MODE_SONG
+};
+
+enum SongBonusAwardPhase
+{
+    SONG_BONUS_AWARD_IDLE,
+    SONG_BONUS_AWARD_NOTIFICATION_DELAY,
+    SONG_BONUS_AWARD_SCROLLING,
+    SONG_BONUS_AWARD_APPLAUSE
 };
 
 // Use extern to bring in the globals from the main .ino file so we can modify them here
@@ -24,6 +35,8 @@ extern byte SaucerSolenoidStrength;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
 static const unsigned long skillShotDurationMs = 10000;
+static const unsigned long songBonusNotificationDelayMs = 2000;
+static const unsigned long songBonusApplauseDurationMs = 3000;
 static const unsigned long showSongDisplayTimeMs = 4000;
 static const byte maxSongBonusesAllowed = 1;
 
@@ -36,10 +49,10 @@ static unsigned long showNextSongDisplayEnd = 0;
 static unsigned long accumulatedSongBonus = 0;
 static unsigned long songBonusAwardAmount = 0;
 static byte songBonusAwardDisplay = 0;
-static bool songBonusScrollStarted = false;
+static unsigned long songBonusPhaseStartTime = 0;
+static SongBonusAwardPhase songBonusAwardPhase = SONG_BONUS_AWARD_IDLE;
 static byte songBonusX = 1;
 static byte songBonusesAwarded = 0;
-static bool songBonusAwarding = false;
 
 static unsigned long ballSaveDurationMs = 15000;
 static unsigned long ballSaveEndTime = 0;
@@ -86,6 +99,7 @@ static void AdvanceBonusX();
 static void AdvanceSongBonusX();
 static void StartSongMode();
 static bool SongModeIsActive();
+static void CompleteSongBonusCountdown();
 
 /**************************************************************
  *
@@ -136,13 +150,13 @@ void Gameplay_StartBall(unsigned long playerUp)
     accumulatedSongBonus = 0;
     songBonusAwardAmount = 0;
     songBonusAwardDisplay = 0;
-    songBonusScrollStarted = false;
-    songBonusAwarding = false;
+    songBonusPhaseStartTime = 0;
+    songBonusAwardPhase = SONG_BONUS_AWARD_IDLE;
     showNextSongDisplayEnd = 0;
     dollyTargets1k = false;
     partonSaucer5k = false;
     NumberOfSpins = 0;
- 
+
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
         ballDollyStandupProgress[i] = false;
@@ -154,6 +168,18 @@ void Gameplay_EndBall()
     // Do this just so we are sure to leave a song mode
     SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
     audio->StopAllMusic();
+}
+
+static void CompleteSongBonusCountdown()
+{
+    Display_ClearOverride(songBonusAwardDisplay);
+    AddToCurrentScore(songBonusAwardAmount, false);
+    accumulatedSongBonus = 0;
+    songBonusAwardAmount = 0;
+    songBonusAwardPhase = SONG_BONUS_AWARD_APPLAUSE;
+    songBonusPhaseStartTime = CurrentTime;
+    audio->StopAllMusic();
+    PlaySound(SOUND_EFFECT_APPLAUSE);
 }
 
 // Get the index of the available display to the left or right.
@@ -214,39 +240,48 @@ bool Gameplay_ManageGameMode()
         partonSaucer5k = true;
     }
 
-    // Credit the song award bonus after its scroll animation completes.
-    if (songBonusAwarding &&
-        (!songBonusScrollStarted || Display_ScoreScrollOffComplete(songBonusAwardDisplay)))
+    if (songBonusAwardPhase == SONG_BONUS_AWARD_NOTIFICATION_DELAY &&
+        CurrentTime - songBonusPhaseStartTime >= songBonusNotificationDelayMs)
     {
-        PlaySound(SOUND_EFFECT_APPLAUSE);
-        AddToCurrentScore(accumulatedSongBonus, false);
-        accumulatedSongBonus = 0;
-        songBonusAwardAmount = 0;
-        songBonusAwarding = false;
-        songBonusScrollStarted = false;
+        if (Display_StartScoreScrollOff(songBonusAwardDisplay, songBonusAwardAmount, CurrentPlayer))
+        {
+            songBonusAwardPhase = SONG_BONUS_AWARD_SCROLLING;
+        }
+        else
+        {
+            CompleteSongBonusCountdown();
+        }
+    }
+    else if (songBonusAwardPhase == SONG_BONUS_AWARD_SCROLLING &&
+             Display_ScoreScrollOffComplete(songBonusAwardDisplay))
+    {
+        CompleteSongBonusCountdown();
+    }
+    else if (songBonusAwardPhase == SONG_BONUS_AWARD_APPLAUSE &&
+             CurrentTime - songBonusPhaseStartTime >= songBonusApplauseDurationMs)
+    {
+        Gameplay_PlayAmbientMusic();
+        songBonusAwardPhase = SONG_BONUS_AWARD_IDLE;
         songBonusesAwarded += 1;
 
         if (songBonusesAwarded >= maxSongBonusesAllowed)
         {
-            Gameplay_PlayAmbientMusic();
-            audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
-
             SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
             activeSong = SONG_MODE_NONE;
         }
     }
 
-// Jim - I'd like the Song Mode Number to display on the Credits display for the entire game.
-    if (!songBonusAwarding && SongModeIsActive())
+    // Jim - I'd like the Song Mode Number to display on the Credits display for the entire game.
+    if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE && SongModeIsActive())
     {
         Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), accumulatedSongBonus, 0);
     }
-    else if (!songBonusAwarding)
+    else if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE)
     {
         if (CurrentTime < showNextSongDisplayEnd)
         {
             byte songNum = static_cast<byte>(Player_GetLitSongMode(CurrentPlayer));
-            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), 500 + songNum, 0); //Jim - this is why I see the 500 on the display when it shows the song mode number. Does the 500 need to be there?
+            Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), 500 + songNum, 0); // Jim - this is why I see the 500 on the display when it shows the song mode number. Does the 500 need to be there?
         }
         // Not sure if I should be calling this all the time...but let's do it for now.
         else
@@ -361,13 +396,14 @@ void Gameplay_HandleSwitches(byte switchHit)
         AddToCurrentScore(5000);
         if (SongModeIsActive())
         {
-            songBonusAwarding = true;
-            songBonusAwardDisplay = Gameplay_GetAdjacentDisplayIndex(CurrentPlayer);
-            songBonusAwardAmount = accumulatedSongBonus;
-            songBonusScrollStarted = Display_StartScoreScrollOff(
-                songBonusAwardDisplay,
-                songBonusAwardAmount,
-                CurrentPlayer);
+            if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE)
+            {
+                songBonusAwardPhase = SONG_BONUS_AWARD_NOTIFICATION_DELAY;
+                songBonusPhaseStartTime = CurrentTime;
+                songBonusAwardDisplay = Gameplay_GetAdjacentDisplayIndex(CurrentPlayer);
+                songBonusAwardAmount = accumulatedSongBonus;
+                audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
+            }
         }
         else
         {
@@ -397,6 +433,15 @@ void Gameplay_HandleSwitches(byte switchHit)
             AddToSongBonus(2000);
         }
         ValidateAndRegisterPlayfieldSwitch();
+
+        if (MODE_DEBUG)
+        {
+            // For testing, let's start a song mode when the drop 1 target is hit
+            if (!SongModeIsActive())
+            {
+                StartSongMode();
+            }
+        }
         break;
 
     case SW_DROP_2:
@@ -572,19 +617,24 @@ void Gameplay_HandleSwitches(byte switchHit)
             NumberOfSpins += 1;
             RPU_SetDisplayBallInPlay(NumberOfSpins);
 
-            if (NumberOfSpins > 0 && NumberOfSpins < 11) {
+            if (NumberOfSpins > 0 && NumberOfSpins < 11)
+            {
                 AddToSongBonus(1000);
             }
-            if (NumberOfSpins > 10 && NumberOfSpins < 21) {
+            if (NumberOfSpins > 10 && NumberOfSpins < 21)
+            {
                 AddToSongBonus(1500);
             }
-            if (NumberOfSpins > 20 && NumberOfSpins < 31) {
+            if (NumberOfSpins > 20 && NumberOfSpins < 31)
+            {
                 AddToSongBonus(2000);
             }
-            if (NumberOfSpins > 30 && NumberOfSpins < 41) {
+            if (NumberOfSpins > 30 && NumberOfSpins < 41)
+            {
                 AddToSongBonus(2500);
             }
-            if (NumberOfSpins > 40) {
+            if (NumberOfSpins > 40)
+            {
                 AddToSongBonus(3000);
             }
         }
@@ -943,6 +993,10 @@ static void AddToCurrentScore(unsigned long points, bool useMultiplier)
 
 static void AddToSongBonus(unsigned long points, bool useMultiplier)
 {
+    if (songBonusAwardPhase != SONG_BONUS_AWARD_IDLE)
+    {
+        return;
+    }
     unsigned long actualPoints = useMultiplier ? points * songBonusX : points;
     accumulatedSongBonus += actualPoints;
 }
