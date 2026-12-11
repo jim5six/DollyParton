@@ -158,6 +158,12 @@ void Gameplay_StartBall(unsigned long playerUp)
     {
         ballDollyStandupProgress[i] = false;
     }
+
+    // If the song mode for this player has already been played (AKA drained mid-song), cycle to the next one
+    if (Player_HasSongModeBeenPlayed(CurrentPlayer, Player_GetLitSongMode(CurrentPlayer)))
+    {
+        Player_CycleLitSongMode(CurrentPlayer);
+    }
 }
 
 void Gameplay_EndBall()
@@ -203,7 +209,7 @@ byte Gameplay_GetAdjacentDisplayIndex(byte CurrentPlayer)
 void Gameplay_ShowSongModeNumberOnCredits()
 {
     byte songModeNumber = static_cast<byte>(Player_GetLitSongMode(CurrentPlayer)) + 1;
-    RPU_SetDisplayCredits(songModeNumber, true, false);
+    RPU_SetDisplayCredits(songModeNumber, true, true);
 }
 
 // The main gameplay handler that should be called every cycle while in game mode.
@@ -1057,6 +1063,7 @@ static void StartSongMode()
 
     SetMode(GAME_MODE_SONG);
     activeSong = Player_GetLitSongMode(CurrentPlayer);
+    Player_SetSongModePlayed(CurrentPlayer, activeSong);
 
     audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_START, 0, 10, CurrentTime);
 

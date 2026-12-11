@@ -19,6 +19,9 @@ void Player_ResetGame()
             partonLettersProgress[player][letter] = false;
 
         litSongMode[player] = SONG_MODE_JOLENE;
+
+        for (byte songMode = 0; songMode < SONG_MODE_COUNT; ++songMode)
+            songModesPlayed[player][songMode] = false;
     }
 }
 
@@ -119,8 +122,34 @@ SongMode Player_GetLitSongMode(byte playerNumber)
 
 void Player_CycleLitSongMode(byte playerNumber)
 {
-    if (playerNumber < PLAYER_PROGRESS_MAX_PLAYERS)
-        litSongMode[playerNumber] = static_cast<SongMode>((litSongMode[playerNumber] + 1) % SONG_MODE_COUNT);
+    if (playerNumber >= PLAYER_PROGRESS_MAX_PLAYERS)
+        return;
+
+    SongMode nextSongMode = static_cast<SongMode>((litSongMode[playerNumber] + 1) % SONG_MODE_COUNT);
+    bool allSongModesPlayed = true;
+    for (byte songMode = 0; songMode < SONG_MODE_COUNT; ++songMode)
+    {
+        if (!songModesPlayed[playerNumber][songMode])
+        {
+            allSongModesPlayed = false;
+            break;
+        }
+    }
+
+    if (!allSongModesPlayed)
+    {
+        for (byte offset = 1; offset <= SONG_MODE_COUNT; ++offset)
+        {
+            SongMode candidate = static_cast<SongMode>((litSongMode[playerNumber] + offset) % SONG_MODE_COUNT);
+            if (!songModesPlayed[playerNumber][candidate])
+            {
+                litSongMode[playerNumber] = candidate;
+                return;
+            }
+        }
+    }
+
+    litSongMode[playerNumber] = nextSongMode;
 }
 
 void Player_SetSongModePlayed(byte playerNumber, SongMode songMode)
