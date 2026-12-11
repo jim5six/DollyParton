@@ -96,7 +96,7 @@ static void SpotDollyStandupLetter(DollyLetter letter);
 static void AdvanceBonusX();
 static void AdvanceSongBonusX();
 static void StartSongMode();
-static bool SongModeIsActive();
+static bool ();
 static void CompleteSongBonusCountdown();
 
 /**************************************************************
@@ -490,11 +490,12 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_SUPERSTAR:
         AddToCurrentScore(20000);
-        PlaySound(SOUND_EFFECT_SONG_MODE_START);
+        PlaySound(SOUND_EFFECT_HIGHHAT);
         RPU_PushToTimedSolenoidStack(SOL_DROP_BANK_RESET, 10, CurrentTime + 5000, true);
 
         if (!SongModeIsActive())
         {
+            PlaySound(SOUND_EFFECT_SONG_MODE_START);
             StartSongMode();
         }
         break;
