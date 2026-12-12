@@ -6,7 +6,15 @@
 #include "SoundIDs.h"
 #include "LampAnimationAPI.h"
 
+// temp flag to let me test modes easier
 #define MODE_DEBUG 1
+
+enum GameplayModuleMode
+{
+    GAME_MODE_SKILL_SHOT,
+    GAME_MODE_UNSTRUCTURED_PLAY,
+    GAME_MODE_SONG
+};
 
 enum SongBonusAwardPhase
 {
@@ -26,9 +34,13 @@ extern byte NumTiltWarnings;
 extern byte SaucerSolenoidStrength;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
+static const unsigned long skillShotDurationMs = 10000;
 static const unsigned long songBonusNotificationDelayMs = 2000;
 static const unsigned long songBonusApplauseDurationMs = 3000;
 static const byte maxSongBonusesAllowed = 1;
+
+static GameplayModuleMode currentMode = GAME_MODE_SKILL_SHOT;
+static unsigned long currentModeStartTime = 0;
 
 static SongMode activeSong = SONG_MODE_NONE;
 static unsigned long songMusicStartTime = 0;
@@ -68,6 +80,7 @@ static byte TotalBonus = 0;
 
 static AudioHandler *audio = 0;
 
+static void SetMode(GameplayModuleMode newMode);
 static void ShowShootAgainLamp();
 static void ShowSpinnerLamp();
 static void ShowSaucerLamps();
@@ -100,6 +113,12 @@ void Gameplay_Initialize(AudioHandler &audioHandler)
     audio = &audioHandler;
 }
 
+static void SetMode(GameplayModuleMode newMode)
+{
+    currentMode = newMode;
+    currentModeStartTime = CurrentTime;
+}
+
 static void PlaySound(unsigned short soundIndex)
 {
     if (audio != 0)
@@ -123,6 +142,7 @@ void Gameplay_StartBall(unsigned long playerUp)
     ballFirstSwitchHitTime = 0; // Reset the first switch hit time
     lastSwitchHitTime = 0;
     ballSaveEndTime = 0;
+    SetMode(GAME_MODE_SKILL_SHOT);
     numberOfBallSavesAllowed = 0xFF;
     ballBonusX = 1;
     songBonusX = 1;
@@ -153,6 +173,8 @@ void Gameplay_StartBall(unsigned long playerUp)
 
 void Gameplay_EndBall()
 {
+    // Do this just so we are sure to leave a song mode
+    SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
     audio->StopAllMusic();
 }
 
@@ -204,6 +226,15 @@ bool Gameplay_ManageGameMode()
         ballSaveEndTime = 0; // TODO: Can do this cleaner, but other code uses end time as 0 to show it's not active
     }
 
+    // End skill shot mode after 10 seconds, if the player hasn't hit a switch yet
+    if (currentMode == GAME_MODE_SKILL_SHOT)
+    {
+        if (CurrentTime - currentModeStartTime > skillShotDurationMs)
+        {
+            SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
+        }
+    }
+
     if (songMusicStartTime && activeSong != SONG_MODE_NONE && CurrentTime > songMusicStartTime)
     {
         songMusicStartTime = 0;
@@ -237,10 +268,10 @@ bool Gameplay_ManageGameMode()
 
         if (songBonusesAwarded >= maxSongBonusesAllowed)
         {
+            SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
             activeSong = SONG_MODE_NONE;
         }
     }
-
     return true;
 }
 
@@ -599,9 +630,27 @@ void Gameplay_HandleSwitches(byte switchHit)
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
-        AddToCurrentScore(partonSaucer5k ? 5000 : 500);
-        PlaySound(SOUND_EFFECT_SNARE);
-        RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
+        if (currentMode != GAME_MODE_SKILL_SHOT)
+        {
+            AddToCurrentScore(partonSaucer5k ? 5000 : 500);
+            PlaySound(SOUND_EFFECT_SNARE);
+            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
+        }
+        if (currentMode == GAME_MODE_SKILL_SHOT)
+        {
+            if (RPU_ReadLampState(LAMP_22K_SKILL_SHOT))
+            {
+                AddToCurrentScore(22000);
+            }
+            else if (RPU_ReadLampState(LAMP_44K_SKILL_SHOT))
+            {
+                AddToCurrentScore(44000);
+            }
+            else if (RPU_ReadLampState(LAMP_SPECIAL_SKILL_SHOT))
+            {
+                AddToCurrentScore(100000);
+            }
+        }
         PlaySound(SOUND_EFFECT_LOW_E_STRING);
         RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
 
@@ -1073,8 +1122,8 @@ static void AdvanceSongBonusX()
 static void StartSongMode()
 {
     songBonusesAwarded = 0;
-    NumberOfSpins = 0;
 
+    SetMode(GAME_MODE_SONG);
     activeSong = Player_GetLitSongMode(CurrentPlayer);
     Player_SetSongModePlayed(CurrentPlayer, activeSong);
 

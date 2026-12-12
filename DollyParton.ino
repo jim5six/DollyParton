@@ -88,6 +88,7 @@ boolean MachineStateChanged = true;
 #define EEPROM_EXTRA_BALL_SCORE_UL 160
 #define EEPROM_SPECIAL_SCORE_UL 164
 
+#define GAME_MODE_SKILL_SHOT 1
 #define GAME_MODE_UNSTRUCTURED_PLAY 2
 #define GAME_MODE_EXAMPLE_1 3
 
@@ -136,16 +137,17 @@ unsigned long ALBWatchdogResetLastSent;
 // used for Bally/Stern. On Williams, the "immediate solenoids"
 // are activated in hardware so they don't need this
 // code
-#if (RPU_MPU_ARCHITECTURE < 10)
-#define NUM_SWITCHES_WITH_TRIGGERS 5          // total number of solenoid/switch pairs
+#if (RPU_MPU_ARCHITECTURE<10)
+#define NUM_SWITCHES_WITH_TRIGGERS          5 // total number of solenoid/switch pairs
 #define NUM_PRIORITY_SWITCHES_WITH_TRIGGERS 5 // This number should match the define above
 
 struct PlayfieldAndCabinetSwitch SolenoidAssociatedSwitches[] = {
-    {SW_RIGHT_SLING, SOL_RIGHT_SLING, 4},
-    {SW_LEFT_SLING, SOL_LEFT_SLING, 4},
-    {SW_L_POP_BUMPER, SOL_L_POP_BUMPER, 4},
-    {SW_T_POP_BUMPER, SOL_T_POP_BUMPER, 4},
-    {SW_B_POP_BUMPER, SOL_B_POP_BUMPER, 4}};
+  { SW_RIGHT_SLING, SOL_RIGHT_SLING, 4},
+  { SW_LEFT_SLING, SOL_LEFT_SLING, 4},
+  { SW_L_POP_BUMPER, SOL_L_POP_BUMPER, 4},
+  { SW_T_POP_BUMPER, SOL_T_POP_BUMPER, 4},
+  { SW_B_POP_BUMPER, SOL_B_POP_BUMPER, 4}
+};
 #endif
 
 #define NUM_CPC_PAIRS 9
@@ -181,7 +183,7 @@ byte NumberOfBallsLocked;
 byte NumberOfBallsInPlay;
 byte Bonus[RPU_NUMBER_OF_PLAYERS_ALLOWED];
 byte BonusX[RPU_NUMBER_OF_PLAYERS_ALLOWED];
-byte GameMode = GAME_MODE_UNSTRUCTURED_PLAY;
+byte GameMode = GAME_MODE_SKILL_SHOT;
 byte LastGameMode = 0;
 byte MaxTiltWarnings = 2;
 byte NumTiltWarnings = 0;
@@ -228,6 +230,7 @@ unsigned long LastTimeSaucerSeen;
 
 #define DROP_TARGET_RESET_STRENGTH 10
 #define KNOCKER_SOLENOID_STRENGTH 5
+
 
 /*----------------General Functions-------------------*/
 
@@ -807,10 +810,15 @@ void SetGeneralIlluminationOn(boolean setGIOn = true)
 // byte BonusLampAssignments[11] = { LAMP_22K_BONUS, LAMP_44K_BONUS};
 
 // void ShowBonusLamps() {
-//   RPU_SetLampState(LAMP_22K_BONUS, Bonus[CurrentPlayer]>=20);
-//   RPU_SetLampState(LAMP_44K_BONUS, Bonus[CurrentPlayer]>=10 && Bonus[CurrentPlayer]<20);
-//   for (byte count=1; count<10; count++) {
-//     RPU_SetLampState(BonusLampAssignments[count-1], (Bonus[CurrentPlayer]%10)==count);
+//   if (GameMode == GAME_MODE_SKILL_SHOT) {
+//     byte bonusPhase = (CurrentTime/100)%11;
+//     for (byte count=0; count<11; count++) RPU_SetLampState(BonusLampAssignments[count], count==bonusPhase);
+//   } else {
+//     RPU_SetLampState(LAMP_22K_BONUS, Bonus[CurrentPlayer]>=20);
+//     RPU_SetLampState(LAMP_44K_BONUS, Bonus[CurrentPlayer]>=10 && Bonus[CurrentPlayer]<20);
+//     for (byte count=1; count<10; count++) {
+//       RPU_SetLampState(BonusLampAssignments[count-1], (Bonus[CurrentPlayer]%10)==count);
+//     }
 //   }
 // }
 
@@ -832,11 +840,11 @@ boolean AddPlayer(boolean resetNumPlayers = false)
     CurrentNumPlayers += 1;
     RPU_SetDisplay(CurrentNumPlayers - 1, 0, true, 2);
 
-    // if (CurrentNumPlayers > 1)
+    //if (CurrentNumPlayers > 1)
     //{
-    //     // If this is second, third, or fourth player, then playe the announcment
-    //     QueueNotification(SOUND_EFFECT_VP_ADD_PLAYER_1 + (CurrentNumPlayers - 1), 10);
-    // }
+    //    // If this is second, third, or fourth player, then playe the announcment
+    //    QueueNotification(SOUND_EFFECT_VP_ADD_PLAYER_1 + (CurrentNumPlayers - 1), 10);
+    //}
 
     if (!FreePlayMode)
     {
@@ -1788,7 +1796,7 @@ int RunAttractMode(int curState, boolean curStateChanged)
     byte attractPlayfieldPhase = ((CurrentTime / 5000) % 6);
 
     ShowLampAnimation(0, 72, CurrentTime, 23, false, false);
-
+    
     byte switchHit;
     while ((switchHit = RPU_PullFirstFromSwitchStack()) != SWITCH_STACK_EMPTY)
     {
@@ -1873,6 +1881,7 @@ byte CountBallsInTrough()
 
     return numBalls;
 }
+
 
 unsigned long GameStartNotificationTime = 0;
 boolean WaitForBallToReachOuthole = false;
@@ -1982,7 +1991,7 @@ int InitNewBall(bool curStateChanged)
         // Initialize game-specific start-of-ball lights & variables
         GameModeStartTime = 0;
         GameModeEndTime = 0;
-        GameMode = GAME_MODE_UNSTRUCTURED_PLAY;
+        GameMode = GAME_MODE_SKILL_SHOT;
 
         SpecialCollected = false;
         SpecialAvailable = false;
@@ -2057,6 +2066,34 @@ int ManageGameMode()
 
     switch (GameMode)
     {
+    case GAME_MODE_SKILL_SHOT:
+        if (GameModeStartTime == 0)
+        {
+            GameModeStartTime = CurrentTime;
+            GameModeEndTime = 0;
+            LastTimePromptPlayed = CurrentTime;
+            SetGeneralIlluminationOn(true);
+        }
+
+        ShowLampAnimation(4, 72, CurrentTime, 23, false, false);
+        // The switch handler will award the skill shot
+        // (when applicable) and this mode will move
+        // to unstructured play when any valid switch is
+        // recorded
+
+        // if (CurrentTime > (LastTimePromptPlayed + 20000)) {
+        //   //RPU_FireContinuousSolenoid(0x20, 30);
+        //   AlertPlayerUp();
+        //   LastTimePromptPlayed = CurrentTime;
+        //   Audio.OutputTracksPlaying();
+        // }
+
+        if (BallFirstSwitchHitTime != 0)
+        {
+            SetGameMode(GAME_MODE_UNSTRUCTURED_PLAY);
+        }
+        break;
+
     case GAME_MODE_UNSTRUCTURED_PLAY:
         // If this is the first time in this mode
         if (GameModeStartTime == 0)
@@ -2516,6 +2553,7 @@ int HandleSystemSwitches(int curState, byte switchHit)
         }
         else
         {
+            // Tilt before ball is plunged -- show a timer in ManageGameMode if desired
             if (CurrentTime > (LastTiltWarningTime + TILT_WARNING_DEBOUNCE_TIME))
             {
                 PlaySoundEffect(SOUND_EFFECT_TILT_WARNING);
