@@ -6,15 +6,7 @@
 #include "SoundIDs.h"
 #include "LampAnimationAPI.h"
 
-// temp flag to let me test modes easier
 #define MODE_DEBUG 1
-
-enum GameplayModuleMode
-{
-    GAME_MODE_SKILL_SHOT,
-    GAME_MODE_UNSTRUCTURED_PLAY,
-    GAME_MODE_SONG
-};
 
 enum SongBonusAwardPhase
 {
@@ -34,13 +26,9 @@ extern byte NumTiltWarnings;
 extern byte SaucerSolenoidStrength;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
-static const unsigned long skillShotDurationMs = 10000;
 static const unsigned long songBonusNotificationDelayMs = 2000;
 static const unsigned long songBonusApplauseDurationMs = 3000;
 static const byte maxSongBonusesAllowed = 1;
-
-static GameplayModuleMode currentMode = GAME_MODE_SKILL_SHOT;
-static unsigned long currentModeStartTime = 0;
 
 static SongMode activeSong = SONG_MODE_NONE;
 static unsigned long songMusicStartTime = 0;
@@ -66,6 +54,9 @@ static byte NumberOfSpins = 0;
 static unsigned long lastSwitchHitTime = 0;
 static unsigned long ballFirstSwitchHitTime = 0;
 static bool ballDollyStandupProgress[DOLLY_LETTERS_COUNT] = {};
+static byte scoreDisplayOverrideDisplay = 0xFF;
+static bool songBonusScrollStarted = false;
+static bool bonusCountActive = false;
 
 // Bonus count fields
 static byte ballBonusX = 1;
@@ -77,7 +68,6 @@ static byte TotalBonus = 0;
 
 static AudioHandler *audio = 0;
 
-static void SetMode(GameplayModuleMode newMode);
 static void ShowShootAgainLamp();
 static void ShowSpinnerLamp();
 static void ShowSaucerLamps();
@@ -110,12 +100,6 @@ void Gameplay_Initialize(AudioHandler &audioHandler)
     audio = &audioHandler;
 }
 
-static void SetMode(GameplayModuleMode newMode)
-{
-    currentMode = newMode;
-    currentModeStartTime = CurrentTime;
-}
-
 static void PlaySound(unsigned short soundIndex)
 {
     if (audio != 0)
@@ -139,7 +123,6 @@ void Gameplay_StartBall(unsigned long playerUp)
     ballFirstSwitchHitTime = 0; // Reset the first switch hit time
     lastSwitchHitTime = 0;
     ballSaveEndTime = 0;
-    SetMode(GAME_MODE_SKILL_SHOT);
     numberOfBallSavesAllowed = 0xFF;
     ballBonusX = 1;
     songBonusX = 1;
@@ -150,6 +133,8 @@ void Gameplay_StartBall(unsigned long playerUp)
     songBonusAwardDisplay = 0;
     songBonusPhaseStartTime = 0;
     songBonusAwardPhase = SONG_BONUS_AWARD_IDLE;
+    songBonusScrollStarted = false;
+    bonusCountActive = false;
     dollyTargets1k = false;
     partonSaucer5k = false;
     NumberOfSpins = 0;
@@ -168,19 +153,17 @@ void Gameplay_StartBall(unsigned long playerUp)
 
 void Gameplay_EndBall()
 {
-    // Do this just so we are sure to leave a song mode
-    SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
     audio->StopAllMusic();
 }
 
 static void CompleteSongBonusCountdown()
 {
-    Display_ClearOverride(songBonusAwardDisplay);
     AddToCurrentScore(songBonusAwardAmount, false);
     accumulatedSongBonus = 0;
     songBonusAwardAmount = 0;
     songBonusAwardPhase = SONG_BONUS_AWARD_APPLAUSE;
     songBonusPhaseStartTime = CurrentTime;
+    songBonusScrollStarted = false;
     audio->StopAllMusic();
     PlaySound(SOUND_EFFECT_APPLAUSE);
 }
@@ -221,15 +204,6 @@ bool Gameplay_ManageGameMode()
         ballSaveEndTime = 0; // TODO: Can do this cleaner, but other code uses end time as 0 to show it's not active
     }
 
-    // End skill shot mode after 10 seconds, if the player hasn't hit a switch yet
-    if (currentMode == GAME_MODE_SKILL_SHOT)
-    {
-        if (CurrentTime - currentModeStartTime > skillShotDurationMs)
-        {
-            SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
-        }
-    }
-
     if (songMusicStartTime && activeSong != SONG_MODE_NONE && CurrentTime > songMusicStartTime)
     {
         songMusicStartTime = 0;
@@ -252,19 +226,7 @@ bool Gameplay_ManageGameMode()
     if (songBonusAwardPhase == SONG_BONUS_AWARD_NOTIFICATION_DELAY &&
         CurrentTime - songBonusPhaseStartTime >= songBonusNotificationDelayMs)
     {
-        if (Display_StartScoreScrollOff(songBonusAwardDisplay, songBonusAwardAmount, CurrentPlayer))
-        {
-            songBonusAwardPhase = SONG_BONUS_AWARD_SCROLLING;
-        }
-        else
-        {
-            CompleteSongBonusCountdown();
-        }
-    }
-    else if (songBonusAwardPhase == SONG_BONUS_AWARD_SCROLLING &&
-             Display_ScoreScrollOffComplete(songBonusAwardDisplay))
-    {
-        CompleteSongBonusCountdown();
+        songBonusAwardPhase = SONG_BONUS_AWARD_SCROLLING;
     }
     else if (songBonusAwardPhase == SONG_BONUS_AWARD_APPLAUSE &&
              CurrentTime - songBonusPhaseStartTime >= songBonusApplauseDurationMs)
@@ -275,18 +237,8 @@ bool Gameplay_ManageGameMode()
 
         if (songBonusesAwarded >= maxSongBonusesAllowed)
         {
-            SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
             activeSong = SONG_MODE_NONE;
         }
-    }
-
-    if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE && SongModeIsActive())
-    {
-        Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), accumulatedSongBonus, 0);
-    }
-    else if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE)
-    {
-        Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
     }
 
     return true;
@@ -647,27 +599,9 @@ void Gameplay_HandleSwitches(byte switchHit)
             PlaySound(SOUND_EFFECT_LOW_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
-        if (currentMode != GAME_MODE_SKILL_SHOT)
-        {
-            AddToCurrentScore(partonSaucer5k ? 5000 : 500);
-            PlaySound(SOUND_EFFECT_SNARE);
-            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
-        }
-        if (currentMode == GAME_MODE_SKILL_SHOT)
-        {
-            if (RPU_ReadLampState(LAMP_22K_SKILL_SHOT))
-            {
-                AddToCurrentScore(22000);
-            }
-            else if (RPU_ReadLampState(LAMP_44K_SKILL_SHOT))
-            {
-                AddToCurrentScore(44000);
-            }
-            else if (RPU_ReadLampState(LAMP_SPECIAL_SKILL_SHOT))
-            {
-                AddToCurrentScore(100000);
-            }
-        }
+        AddToCurrentScore(partonSaucer5k ? 5000 : 500);
+        PlaySound(SOUND_EFFECT_SNARE);
+        RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         PlaySound(SOUND_EFFECT_LOW_E_STRING);
         RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
 
@@ -749,6 +683,76 @@ byte Gameplay_GetActiveBonusX()
     return ballBonusX;
 }
 
+byte Gameplay_UpdateScoreDisplays(bool finishAnimation, bool flashCurrent, bool dashCurrent)
+{
+    byte desiredDisplay = 0xFF;
+    unsigned long desiredValue = 0;
+    byte desiredAnimation = 0;
+    bool displayOverrideDesired = false;
+    bool scrollingSongBonus = false;
+
+    if (bonusCountActive)
+    {
+        desiredDisplay = Gameplay_GetAdjacentDisplayIndex(CurrentPlayer);
+        desiredValue = TotalBonus * 1000;
+        desiredAnimation = 0;
+        displayOverrideDesired = true;
+    }
+    else if (songBonusAwardPhase == SONG_BONUS_AWARD_SCROLLING)
+    {
+        scrollingSongBonus = true;
+        if (!songBonusScrollStarted)
+        {
+            if (Display_StartScoreScrollOff(songBonusAwardDisplay, songBonusAwardAmount, CurrentPlayer))
+            {
+                songBonusScrollStarted = true;
+            }
+            else
+            {
+                CompleteSongBonusCountdown();
+                scrollingSongBonus = false;
+            }
+        }
+        else if (Display_ScoreScrollOffComplete(songBonusAwardDisplay))
+        {
+            CompleteSongBonusCountdown();
+            scrollingSongBonus = false;
+        }
+    }
+    else if (songBonusAwardPhase == SONG_BONUS_AWARD_APPLAUSE)
+    {
+        displayOverrideDesired = false;
+    }
+    else if (SongModeIsActive())
+    {
+        desiredDisplay = Gameplay_GetAdjacentDisplayIndex(CurrentPlayer);
+        desiredValue = accumulatedSongBonus;
+        desiredAnimation = 0;
+        displayOverrideDesired = true;
+    }
+
+    if (!scrollingSongBonus)
+    {
+        if (displayOverrideDesired)
+        {
+            if (scoreDisplayOverrideDisplay != 0xFF &&
+                scoreDisplayOverrideDisplay != desiredDisplay)
+            {
+                Display_ClearOverride(scoreDisplayOverrideDisplay);
+            }
+            scoreDisplayOverrideDisplay = desiredDisplay;
+            Display_OverrideScoreDisplay(desiredDisplay, desiredValue, desiredAnimation);
+        }
+        else if (scoreDisplayOverrideDisplay != 0xFF)
+        {
+            Display_ClearOverride(scoreDisplayOverrideDisplay);
+            scoreDisplayOverrideDisplay = 0xFF;
+        }
+    }
+
+    return Display_UpdateDisplays(0xFF, finishAnimation, flashCurrent, dashCurrent);
+}
+
 // Custom bonus count function that can be called from the main loop to handle the bonus countdown.
 // Returns TRUE if the countdown is complete and the ball can be ended.
 bool Gameplay_CustomBonusCount(bool curStateChanged)
@@ -756,6 +760,7 @@ bool Gameplay_CustomBonusCount(bool curStateChanged)
     // If this is the first time through the countdown loop
     if (curStateChanged)
     {
+        bonusCountActive = true;
         CountdownDelayTime = 1500; // hold to show the bonus first
         // Turn off solenoids
         RPU_DisableSolenoidStack();
@@ -801,15 +806,12 @@ bool Gameplay_CustomBonusCount(bool curStateChanged)
         LastCountdownReportTime = CurrentTime;
     }
 
-    Display_OverrideScoreDisplay(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer), TotalBonus * 1000, 0);
-    Display_UpdateDisplays(0xFF, false, false, false);
-
     if (CurrentTime > BonusCountDownEndTime)
     {
         // Reset any lights & variables of goals that weren't completed
         BonusCountDownEndTime = 0xFFFFFFFF;
         RPU_EnableSolenoidStack();
-        Display_ClearOverride(Gameplay_GetAdjacentDisplayIndex(CurrentPlayer));
+        bonusCountActive = false;
 
         return true;
     }
@@ -1071,8 +1073,8 @@ static void AdvanceSongBonusX()
 static void StartSongMode()
 {
     songBonusesAwarded = 0;
+    NumberOfSpins = 0;
 
-    SetMode(GAME_MODE_SONG);
     activeSong = Player_GetLitSongMode(CurrentPlayer);
     Player_SetSongModePlayed(CurrentPlayer, activeSong);
 

@@ -12,6 +12,7 @@ void Gameplay_StartBall(unsigned long playerUp);
 void Gameplay_EndBall();
 byte Gameplay_GetAdjacentDisplayIndex(byte currentPlayer);
 void Gameplay_ShowSongModeNumberOnCredits();
+byte Gameplay_UpdateScoreDisplays(bool finishAnimation = false, bool flashCurrent = false, bool dashCurrent = false);
 bool Gameplay_ManageGameMode();
 void Gameplay_HandleSwitches(byte switchHit);
 void Gameplay_ShowLamps();
