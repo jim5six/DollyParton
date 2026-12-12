@@ -2081,13 +2081,6 @@ int ManageGameMode()
         // to unstructured play when any valid switch is
         // recorded
 
-        // if (CurrentTime > (LastTimePromptPlayed + 20000)) {
-        //   //RPU_FireContinuousSolenoid(0x20, 30);
-        //   AlertPlayerUp();
-        //   LastTimePromptPlayed = CurrentTime;
-        //   Audio.OutputTracksPlaying();
-        // }
-
         if (BallFirstSwitchHitTime != 0)
         {
             SetGameMode(GAME_MODE_UNSTRUCTURED_PLAY);
@@ -2170,7 +2163,7 @@ int ManageGameMode()
                         if (NumberOfBallsInPlay == 0)
                         {
                             Audio.StopAllAudio();
-                            // PlaySoundEffect(SOUND_EFFECT_);
+                            PlaySoundEffect(SOUND_EFFECT_APPLAUSE_SHORT);
                             Gameplay_EndBall();
                             returnState = MACHINE_STATE_COUNTDOWN_BONUS;
                         }

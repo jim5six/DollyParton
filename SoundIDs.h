@@ -6,17 +6,14 @@
 */
 
 #define SOUND_EFFECT_NONE                       0
-//#define SOUND_EFFECT_SPINNER                    2
 #define SOUND_EFFECT_TILT                       3
 #define SOUND_EFFECT_TILT_WARNING               4
 #define SOUND_EFFECT_SCORE_TICK                 5
-//#define SOUND_EFFECT_POP_BUMPER                 6
-//#define SOUND_EFFECT_LEFT_SLING                 7
-//#define SOUND_EFFECT_RIGHT_SLING                8
+#define SOUND_EFFECT_APPLAUSE_SHORT             8
 #define SOUND_EFFECT_BASS                       9
 #define SOUND_EFFECT_HIGHHAT                    10
 #define SOUND_EFFECT_SNARE                      11
-#define SOUND_EFFECT_APPLAUSE                   12
+#define SOUND_EFFECT_APPLAUSE_LONG              12
 #define SOUND_EFFECT_LOW_E_STRING               13
 #define SOUND_EFFECT_A_STRING                   14
 #define SOUND_EFFECT_D_STRING                   15
@@ -24,8 +21,6 @@
 #define SOUND_EFFECT_B_STRING                   17
 #define SOUND_EFFECT_HIGH_E_STRING              18
 #define SOUND_EFFECT_MATCH_SPIN                 28
-//#define SOUND_EFFECT_DROP_TARGET_SOUND_1        30
-//#define SOUND_EFFECT_DROP_TARGET_COMPLETE       40
 #define SOUND_EFFECT_COIN_DROP_1                105
 #define SOUND_EFFECT_COIN_DROP_2                106
 #define SOUND_EFFECT_COIN_DROP_3                107

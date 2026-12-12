@@ -190,7 +190,7 @@ static void CompleteSongBonusCountdown()
     Player_CycleLitSongMode(CurrentPlayer);
     Gameplay_ShowSongModeNumberOnCredits();
     audio->StopAllMusic();
-    PlaySound(SOUND_EFFECT_APPLAUSE);
+    PlaySound(SOUND_EFFECT_APPLAUSE_SHORT);
 }
 
 // Get the index of the available display to the left or right.
