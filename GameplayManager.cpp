@@ -169,6 +169,7 @@ void Gameplay_StartBall(unsigned long playerUp)
     {
         Player_CycleLitSongMode(CurrentPlayer);
     }
+    Gameplay_ShowSongModeNumberOnCredits();
 }
 
 void Gameplay_EndBall()
@@ -186,6 +187,8 @@ static void CompleteSongBonusCountdown()
     songBonusAwardPhase = SONG_BONUS_AWARD_APPLAUSE;
     songBonusPhaseStartTime = CurrentTime;
     songBonusScrollStarted = false;
+    Player_CycleLitSongMode(CurrentPlayer);
+    Gameplay_ShowSongModeNumberOnCredits();
     audio->StopAllMusic();
     PlaySound(SOUND_EFFECT_APPLAUSE);
 }
@@ -368,6 +371,7 @@ void Gameplay_HandleSwitches(byte switchHit)
         if (!SongModeIsActive())
         {
             Player_CycleLitSongMode(CurrentPlayer);
+            Gameplay_ShowSongModeNumberOnCredits();
             audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_CHANGED, 0, 10, CurrentTime);
         }
         ValidateAndRegisterPlayfieldSwitch();
@@ -1126,6 +1130,7 @@ static void StartSongMode()
     SetMode(GAME_MODE_SONG);
     activeSong = Player_GetLitSongMode(CurrentPlayer);
     Player_SetSongModePlayed(CurrentPlayer, activeSong);
+    Gameplay_ShowSongModeNumberOnCredits();
 
     audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_START, 0, 10, CurrentTime);
 

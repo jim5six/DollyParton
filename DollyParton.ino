@@ -2715,7 +2715,10 @@ int RunGamePlayMode(int curState, boolean curStateChanged)
         }
     }
 
-    if (returnState == MACHINE_STATE_NORMAL_GAMEPLAY)
+    if (curState == MACHINE_STATE_INIT_GAMEPLAY ||
+        curState == MACHINE_STATE_INIT_NEW_BALL ||
+        curState == MACHINE_STATE_NORMAL_GAMEPLAY ||
+        curState == MACHINE_STATE_COUNTDOWN_BONUS)
     {
         Gameplay_ShowSongModeNumberOnCredits();
     }
