@@ -96,7 +96,7 @@ static void SpotDollyStandupLetter(DollyLetter letter);
 static void AdvanceBonusX();
 static void AdvanceSongBonusX();
 static void StartSongMode();
-static bool ();
+static bool SongModeIsActive();
 static void CompleteSongBonusCountdown();
 
 /**************************************************************
@@ -618,23 +618,23 @@ void Gameplay_HandleSwitches(byte switchHit)
 
             if (NumberOfSpins > 0 && NumberOfSpins < 11)
             {
-                AddToSongBonus(1000);
+                AddToSongBonus(500);
             }
             if (NumberOfSpins > 10 && NumberOfSpins < 21)
             {
-                AddToSongBonus(1500);
+                AddToSongBonus(1000);
             }
             if (NumberOfSpins > 20 && NumberOfSpins < 31)
             {
-                AddToSongBonus(2000);
+                AddToSongBonus(1500);
             }
             if (NumberOfSpins > 30 && NumberOfSpins < 41)
             {
-                AddToSongBonus(2500);
+                AddToSongBonus(2000);
             }
             if (NumberOfSpins > 40)
             {
-                AddToSongBonus(3000);
+                AddToSongBonus(2500);
             }
         }
         ValidateAndRegisterPlayfieldSwitch();
@@ -657,8 +657,9 @@ void Gameplay_HandleSwitches(byte switchHit)
         {
             if (RPU_ReadLampState(LAMP_22K_SKILL_SHOT))
             {
-                AddtoCurrentScore(22000);
-            }else if (RPU_ReadLampState(LAMP_44K_SKILL_SHOT))
+                AddToCurrentScore(22000);
+            }
+            else if (RPU_ReadLampState(LAMP_44K_SKILL_SHOT))
             {
                 AddToCurrentScore(44000);
             }
@@ -666,10 +667,9 @@ void Gameplay_HandleSwitches(byte switchHit)
             {
                 AddToCurrentScore(100000);
             }
-
-            PlaySound(SOUND_EFFECT_LOW_E_STRING);
-            RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
+        PlaySound(SOUND_EFFECT_LOW_E_STRING);
+        RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
 
         if (RPU_ReadLampState(LAMP_P_SAUCER))
         {
@@ -697,7 +697,6 @@ void Gameplay_HandleSwitches(byte switchHit)
         }
 
         ValidateAndRegisterPlayfieldSwitch();
-
         break;
     }
 }
