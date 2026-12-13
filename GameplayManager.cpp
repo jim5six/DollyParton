@@ -49,7 +49,6 @@ static unsigned long songBonusAwardAmount = 0;
 static byte songBonusAwardDisplay = 0;
 static unsigned long songBonusPhaseStartTime = 0;
 static SongBonusAwardPhase songBonusAwardPhase = SONG_BONUS_AWARD_IDLE;
-static byte songBonusX = 1;
 static byte songBonusesAwarded = 0;
 
 static unsigned long ballSaveDurationMs = 15000;
@@ -93,12 +92,11 @@ static void ShowPartonBonusLamps();
 static void ShowBonusXLamps();
 static void ShowSuperBonusAndSpecialLights();
 static void AddToCurrentScore(unsigned long points, bool useMultiplier = true);
-static void AddToSongBonus(unsigned long points, bool useMultiplier = true);
+static void AddToSongBonus(unsigned long points);
 static void ValidateAndRegisterPlayfieldSwitch(bool endsSkillShot = true);
 static void PlaySound(unsigned short soundIndex);
 static void SpotDollyStandupLetter(DollyLetter letter);
 static void AdvanceBonusX();
-static void AdvanceSongBonusX();
 static void StartSongMode();
 static bool SongModeIsActive();
 static void CompleteSongBonusCountdown();
@@ -148,7 +146,6 @@ void Gameplay_StartBall(unsigned long playerUp)
     SetMode(GAME_MODE_SKILL_SHOT);
     numberOfBallSavesAllowed = 0xFF;
     ballBonusX = 1;
-    songBonusX = 1;
     spinnerIsLit = false;
     activeSong = SONG_MODE_NONE;
     accumulatedSongBonus = 0;
@@ -435,10 +432,6 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_DROP_2:
         AdvanceBonusX();
-        if (SongModeIsActive())
-        {
-            AdvanceSongBonusX();
-        }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_A_STRING);
         if (activeSong == SONG_MODE_9to5)
@@ -450,10 +443,6 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_DROP_3:
         AdvanceBonusX();
-        if (SongModeIsActive())
-        {
-            AdvanceSongBonusX();
-        }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_B_STRING);
         if (activeSong == SONG_MODE_9to5)
@@ -465,10 +454,6 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_DROP_4:
         AdvanceBonusX();
-        if (SongModeIsActive())
-        {
-            AdvanceSongBonusX();
-        }
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         RPU_SetLampState(LAMP_20K_DROP_TARGET, 1, 0, 0);
@@ -988,18 +973,9 @@ static void ShowDollyBonusLamps()
 
 static void ShowBonusXLamps()
 {
-    if (SongModeIsActive())
-    {
-        RPU_SetLampState(LAMP_2X_BONUS, songBonusX >= 2 ? 1 : 0, 0, 250);
-        RPU_SetLampState(LAMP_3X_BONUS, songBonusX >= 3 ? 1 : 0, 0, 250);
-        RPU_SetLampState(LAMP_5X_BONUS, songBonusX >= 5 ? 1 : 0, 0, 250);
-    }
-    else
-    {
-        RPU_SetLampState(LAMP_2X_BONUS, ballBonusX >= 2 ? 1 : 0);
-        RPU_SetLampState(LAMP_3X_BONUS, ballBonusX >= 3 ? 1 : 0);
-        RPU_SetLampState(LAMP_5X_BONUS, ballBonusX >= 5 ? 1 : 0);
-    }
+    RPU_SetLampState(LAMP_2X_BONUS, ballBonusX >= 2 ? 1 : 0);
+    RPU_SetLampState(LAMP_3X_BONUS, ballBonusX >= 3 ? 1 : 0);
+    RPU_SetLampState(LAMP_5X_BONUS, ballBonusX >= 5 ? 1 : 0);
 }
 
 static void LightPartonBonusLamps()
@@ -1078,14 +1054,13 @@ static void AddToCurrentScore(unsigned long points, bool useMultiplier)
     CurrentScores[CurrentPlayer] += actualPoints;
 }
 
-static void AddToSongBonus(unsigned long points, bool useMultiplier)
+static void AddToSongBonus(unsigned long points)
 {
     if (songBonusAwardPhase != SONG_BONUS_AWARD_IDLE)
     {
         return;
     }
-    unsigned long actualPoints = useMultiplier ? points * songBonusX : points;
-    accumulatedSongBonus += actualPoints;
+    accumulatedSongBonus += points;
 }
 
 static void SpotDollyStandupLetter(DollyLetter letter)
@@ -1127,22 +1102,6 @@ static void AdvanceBonusX()
     else
     {
         ballBonusX = 5;
-    }
-}
-
-static void AdvanceSongBonusX()
-{
-    if (songBonusX == 1)
-    {
-        songBonusX = 2;
-    }
-    else if (songBonusX == 2)
-    {
-        songBonusX = 3;
-    }
-    else
-    {
-        songBonusX = 5;
     }
 }
 
