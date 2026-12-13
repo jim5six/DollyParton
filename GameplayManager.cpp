@@ -91,6 +91,7 @@ static void ShowDollyBonusLamps();
 static void LightPartonBonusLamps();
 static void ShowPartonBonusLamps();
 static void ShowBonusXLamps();
+static void ShowSuperBonusAndSpecialLights();
 static void AddToCurrentScore(unsigned long points, bool useMultiplier = true);
 static void AddToSongBonus(unsigned long points, bool useMultiplier = true);
 static void ValidateAndRegisterPlayfieldSwitch(bool endsSkillShot = true);
@@ -389,6 +390,7 @@ void Gameplay_HandleSwitches(byte switchHit)
                 songBonusPhaseStartTime = CurrentTime;
                 songBonusAwardDisplay = Gameplay_GetAdjacentDisplayIndex(CurrentPlayer);
                 songBonusAwardAmount = accumulatedSongBonus;
+                RPU_SetDisplayBallInPlay(CurrentBallInPlay);
                 audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
             }
         }
@@ -701,6 +703,7 @@ void Gameplay_ShowLamps()
     ShowBonusXLamps();
     ShowPartonBonusLamps();
     ShowInlineTargetLamps();
+    ShowSuperBonusAndSpecialLights();
 }
 
 void Gameplay_PlayAmbientMusic()
@@ -1039,6 +1042,20 @@ static void ShowPartonBonusLamps()
     RPU_SetLampState(LAMP_T_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_T));
     RPU_SetLampState(LAMP_PARTON_O_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_O));
     RPU_SetLampState(LAMP_N_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_N));
+}
+
+static void ShowSuperBonusAndSpecialLights()
+{
+    if (currentMode == GAME_MODE_SKILL_SHOT)
+    {
+        ShowLampAnimation(4, 72, CurrentTime, 23, false, false);
+    }
+    else
+    {
+        RPU_SetLampState(LAMP_22K_SKILL_SHOT, 0, 0);
+        RPU_SetLampState(LAMP_44K_SKILL_SHOT, 0, 0);
+        RPU_SetLampState(LAMP_SPECIAL_SKILL_SHOT, 0, 0);
+    }
 }
 
 static void ValidateAndRegisterPlayfieldSwitch(bool endsSkillShot = true)

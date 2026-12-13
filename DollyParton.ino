@@ -2075,16 +2075,8 @@ int ManageGameMode()
             SetGeneralIlluminationOn(true);
         }
 
-        ShowLampAnimation(4, 72, CurrentTime, 23, false, false);
-        // The switch handler will award the skill shot
-        // (when applicable) and this mode will move
-        // to unstructured play when any valid switch is
-        // recorded
-
-        if (BallFirstSwitchHitTime != 0)
-        {
-            SetGameMode(GAME_MODE_UNSTRUCTURED_PLAY);
-        }
+        // Skill shot is handled in game manager now. Will clean this up later.
+        SetGameMode(GAME_MODE_UNSTRUCTURED_PLAY);
         break;
 
     case GAME_MODE_UNSTRUCTURED_PLAY:
