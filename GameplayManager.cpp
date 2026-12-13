@@ -93,7 +93,7 @@ static void ShowPartonBonusLamps();
 static void ShowBonusXLamps();
 static void AddToCurrentScore(unsigned long points, bool useMultiplier = true);
 static void AddToSongBonus(unsigned long points, bool useMultiplier = true);
-static void ValidateAndRegisterPlayfieldSwitch();
+static void ValidateAndRegisterPlayfieldSwitch(bool endsSkillShot = true);
 static void PlaySound(unsigned short soundIndex);
 static void SpotDollyStandupLetter(DollyLetter letter);
 static void AdvanceBonusX();
@@ -1041,13 +1041,17 @@ static void ShowPartonBonusLamps()
     RPU_SetLampState(LAMP_N_CENTER, Player_IsPartonLetterSpotted(CurrentPlayer, PARTON_N));
 }
 
-static void ValidateAndRegisterPlayfieldSwitch()
+static void ValidateAndRegisterPlayfieldSwitch(bool endsSkillShot = true)
 {
     lastSwitchHitTime = CurrentTime;
     if (ballFirstSwitchHitTime == 0)
     {
         ballFirstSwitchHitTime = CurrentTime;
         Gameplay_StartBallSave();
+    }
+    if (currentMode == GAME_MODE_SKILL_SHOT && endsSkillShot)
+    {
+        SetMode(GAME_MODE_UNSTRUCTURED_PLAY);
     }
 }
 
