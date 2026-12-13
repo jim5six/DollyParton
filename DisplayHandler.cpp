@@ -194,7 +194,7 @@ void ShowAnimatedValue(byte displayNum, unsigned long displayScore, byte animati
     byte displayDigits = DISPLAY_NUM_DIGITS;
     byte visibleDigits = (numDigits < displayDigits) ? numDigits : displayDigits;
     byte completionPhase = ScrollOffDirectionLeft[displayNum] ? displayDigits : visibleDigits;
-    unsigned long elapsedPhase = (CurrentTime - ScrollOffStartTime[displayNum]) / 80;
+    unsigned long elapsedPhase = (CurrentTime - ScrollOffStartTime[displayNum]) / 100;
     byte animationPhase = (elapsedPhase > completionPhase) ? completionPhase : elapsedPhase;
 
     if (animationPhase != LastAnimationSeed[displayNum]) {

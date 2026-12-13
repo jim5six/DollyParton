@@ -35,7 +35,7 @@ extern byte SaucerSolenoidStrength;
 
 static const unsigned long BALL_SAVE_GRACE_PERIOD = 2000;
 static const unsigned long skillShotDurationMs = 10000;
-static const unsigned long songBonusNotificationDelayMs = 2000;
+static const unsigned long songBonusNotificationDelayMs = 2500;
 static const unsigned long songBonusApplauseDurationMs = 3000;
 static const byte maxSongBonusesAllowed = 1;
 
