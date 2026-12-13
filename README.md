@@ -79,3 +79,11 @@ What lights 22000 and 44000 in the center of the playfield and how is it collect
 What lights the special in the center of the playfield and how is it collected? See above
 What lights the specials in the outlanes?
 What lights the inlanes? this could be a light bounces from one to the other based on hits so 1 is always lit. slings pops move the light...
+
+Notes 12/13
+- Need to end song mode when the song mode is over
+- Song mode only considered complete if the bonus was collected
+- Need to disable other unstructured scoring/lit shots in song mode
+- Add slight delay between scrolling the song bonus and re-showing player scores
+- Light extra ball after 2 song collects. Collected at super star target
+- Hold off resetting drops until drain or right side collect shot
