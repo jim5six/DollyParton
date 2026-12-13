@@ -379,7 +379,7 @@ void Gameplay_HandleSwitches(byte switchHit)
 
     case SW_LOWER_R_LANE:
         AddToCurrentScore(5000);
-        if (SongModeIsActive())
+        if (SongModeIsActive() && accumulatedSongBonus > 0)
         {
             if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE)
             {
