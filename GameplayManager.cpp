@@ -127,7 +127,9 @@ static void PlaySound(unsigned short soundIndex)
 
 bool Gameplay_BallSaveIsActive()
 {
-    return ballSaveEndTime && CurrentTime < ballSaveEndTime + BALL_SAVE_GRACE_PERIOD;
+    return (ballSaveEndTime && 
+        CurrentTime < ballSaveEndTime + BALL_SAVE_GRACE_PERIOD &&
+        numberOfBallSavesRemaining > 0);
 }
 
 void Gameplay_StartBallSave()
