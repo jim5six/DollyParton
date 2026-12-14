@@ -1479,7 +1479,7 @@ static void Show9to5Lamps()
 {
     if (activeSong == SONG_MODE_9to5)
     {
-        ShowLampAnimation(5, 72, CurrentTime, 23, false, false);
+        ShowLampAnimation(5, 144, CurrentTime, 23, false, false);
     }
 }
 

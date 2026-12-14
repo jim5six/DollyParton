@@ -1796,7 +1796,7 @@ int RunAttractMode(int curState, boolean curStateChanged)
     byte attractPlayfieldPhase = ((CurrentTime / 5000) % 6);
 
     ShowLampAnimation(0, 72, CurrentTime, 23, false, false);
-    
+        
     byte switchHit;
     while ((switchHit = RPU_PullFirstFromSwitchStack()) != SWITCH_STACK_EMPTY)
     {
