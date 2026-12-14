@@ -15,7 +15,7 @@ enum SongMode
     SONG_MODE_JOLENE = 0,           // Pops
     SONG_MODE_COAT_OF_MANY_COLORS,  // Saucer
     SONG_MODE_JOSHUA,               // Spinner
-    SONG_MODE_9to5,                 // Inlines
+    SONG_MODE_9to5,                 // RoamingShot
     SONG_MODE_DUMB_BLONDE,          // Standups
     SONG_MODE_COUNT,
     SONG_MODE_NONE,
