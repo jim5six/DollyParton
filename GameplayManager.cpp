@@ -61,6 +61,9 @@ static bool spinnerIsLit = false;
 static bool dollyTargets1k = false;
 static bool partonSaucer5k = false;
 static byte NumberOfSpins = 0;
+static byte NumberofPopHits = 0;
+static byte NumberofDollyHits = 0;
+static byte NumberofSaucerHits = 0;
 
 static unsigned long lastSwitchHitTime = 0;
 static unsigned long ballFirstSwitchHitTime = 0;
@@ -158,6 +161,9 @@ void Gameplay_StartBall(unsigned long playerUp)
     dollyTargets1k = false;
     partonSaucer5k = false;
     NumberOfSpins = 0;
+    NumberofPopHits = 0;
+    NumberofDollyHits = 0;
+    NumberofSaucerHits = 0;
 
     for (byte i = 0; i < DOLLY_LETTERS_COUNT; i++)
     {
@@ -288,7 +294,29 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_SNARE);
         if (activeSong == SONG_MODE_JOLENE)
         {
-            AddToSongBonus(200);
+            NumberofPopHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofPopHits);
+
+            if (NumberofPopHits > 0 && NumberofPopHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofPopHits > 5 && NumberofPopHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofPopHits > 10 && NumberofPopHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofPopHits > 15 && NumberofPopHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofPopHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -298,7 +326,29 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_BASS);
         if (activeSong == SONG_MODE_JOLENE)
         {
-            AddToSongBonus(200);
+            NumberofPopHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofPopHits);
+
+            if (NumberofPopHits > 0 && NumberofPopHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofPopHits > 5 && NumberofPopHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofPopHits > 10 && NumberofPopHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofPopHits > 15 && NumberofPopHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofPopHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -308,7 +358,29 @@ void Gameplay_HandleSwitches(byte switchHit)
         PlaySound(SOUND_EFFECT_HIGHHAT);
         if (activeSong == SONG_MODE_JOLENE)
         {
-            AddToSongBonus(200);
+            NumberofPopHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofPopHits);
+
+            if (NumberofPopHits > 0 && NumberofPopHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofPopHits > 5 && NumberofPopHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofPopHits > 10 && NumberofPopHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofPopHits > 15 && NumberofPopHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofPopHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         ValidateAndRegisterPlayfieldSwitch();
         break;
@@ -378,7 +450,6 @@ void Gameplay_HandleSwitches(byte switchHit)
         break;
 
     case SW_LOWER_R_LANE:
-        AddToCurrentScore(5000);
         if (SongModeIsActive() && accumulatedSongBonus > 0)
         {
             if (songBonusAwardPhase == SONG_BONUS_AWARD_IDLE)
@@ -389,10 +460,13 @@ void Gameplay_HandleSwitches(byte switchHit)
                 songBonusAwardAmount = accumulatedSongBonus;
                 RPU_SetDisplayBallInPlay(CurrentBallInPlay);
                 audio->QueuePrioritizedNotification(SOUND_EFFECT_SONG_MODE_COMPLETE, 0, 10, CurrentTime);
+                RPU_PushToTimedSolenoidStack(SOL_DROP_BANK_RESET, 10, CurrentTime + 1000, true);
+                RPU_SetLampState(LAMP_SPINNER_1K, 0, 0, 0);
             }
         }
         else
         {
+            AddToCurrentScore(5000);
             PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         }
         ValidateAndRegisterPlayfieldSwitch();
@@ -414,10 +488,6 @@ void Gameplay_HandleSwitches(byte switchHit)
         AddToCurrentScore(500);
         spinnerIsLit = true;
         PlaySound(SOUND_EFFECT_G_STRING);
-        if (activeSong == SONG_MODE_9to5)
-        {
-            AddToSongBonus(2000);
-        }
         ValidateAndRegisterPlayfieldSwitch();
 
         if (MODE_DEBUG)
@@ -434,10 +504,6 @@ void Gameplay_HandleSwitches(byte switchHit)
         AdvanceBonusX();
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_A_STRING);
-        if (activeSong == SONG_MODE_9to5)
-        {
-            AddToSongBonus(4000);
-        }
         ValidateAndRegisterPlayfieldSwitch();
         break;
 
@@ -445,10 +511,6 @@ void Gameplay_HandleSwitches(byte switchHit)
         AdvanceBonusX();
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_B_STRING);
-        if (activeSong == SONG_MODE_9to5)
-        {
-            AddToSongBonus(6000);
-        }
         ValidateAndRegisterPlayfieldSwitch();
         break;
 
@@ -457,18 +519,29 @@ void Gameplay_HandleSwitches(byte switchHit)
         AddToCurrentScore(500);
         PlaySound(SOUND_EFFECT_HIGH_E_STRING);
         RPU_SetLampState(LAMP_20K_DROP_TARGET, 1, 0, 0);
-        if (activeSong == SONG_MODE_9to5)
-        {
-            AddToSongBonus(8000);
-        }
         ValidateAndRegisterPlayfieldSwitch();
         break;
 
     case SW_SUPERSTAR:
-        AddToCurrentScore(20000);
-        PlaySound(SOUND_EFFECT_HIGHHAT);
-        RPU_PushToTimedSolenoidStack(SOL_DROP_BANK_RESET, 10, CurrentTime + 5000, true);
-
+        if RPU_GetLampState(LAMP_20K_DROP_TARGET)
+        {
+            AddToCurrentScore(20000);
+            RPU_SetLampState(LAMP_20K_DROP_TARGET, 0, 0, 0);
+            PlaySound(SOUND_EFFECT_HIGH_E_STRING);
+        }
+        else
+        {
+            AddToCurrentScore(5000);
+            PlaySound(SOUND_EFFECT_HIGH_E_STRING);
+        }
+        
+        if RPU_GetLampState(LAMP_EB_DROP_TARGET)
+        {
+            AddToCurrentScore(5000);
+            RPU_SetLampState(LAMP_EB_DROP_TARGET, 0, 0, 0);
+            PlaySound(SOUND_EFFECT_APPLAUSE_SHORT);
+        }
+        
         if (!SongModeIsActive())
         {
             PlaySound(SOUND_EFFECT_SONG_MODE_START);
@@ -484,7 +557,29 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_D:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(3000);
+            NumberofDollyHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofDollyHits);
+
+            if (NumberofDollyHits > 0 && NumberofDollyHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofDollyHits > 5 && NumberofDollyHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofDollyHits > 10 && NumberofDollyHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofDollyHits > 15 && NumberofDollyHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofDollyHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         if (dollyTargets1k)
         {
@@ -503,7 +598,29 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_O:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(3000);
+            NumberofDollyHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofDollyHits);
+
+            if (NumberofDollyHits > 0 && NumberofDollyHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofDollyHits > 5 && NumberofDollyHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofDollyHits > 10 && NumberofDollyHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofDollyHits > 15 && NumberofDollyHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofDollyHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         if (dollyTargets1k)
         {
@@ -522,7 +639,29 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_L1:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(3000);
+            NumberofDollyHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofDollyHits);
+
+            if (NumberofDollyHits > 0 && NumberofDollyHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofDollyHits > 5 && NumberofDollyHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofDollyHits > 10 && NumberofDollyHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofDollyHits > 15 && NumberofDollyHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofDollyHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         if (dollyTargets1k)
         {
@@ -541,7 +680,29 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_L2:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(3000);
+            NumberofDollyHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofDollyHits);
+
+            if (NumberofDollyHits > 0 && NumberofDollyHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofDollyHits > 5 && NumberofDollyHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofDollyHits > 10 && NumberofDollyHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofDollyHits > 15 && NumberofDollyHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofDollyHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         if (dollyTargets1k)
         {
@@ -560,7 +721,29 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_Y:
         if (activeSong == SONG_MODE_DUMB_BLONDE)
         {
-            AddToSongBonus(3000);
+            NumberofDollyHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofDollyHits);
+
+            if (NumberofDollyHits > 0 && NumberofDollyHits < 6)
+            {
+                AddToSongBonus(2000);
+            }
+            if (NumberofDollyHits > 5 && NumberofDollyHits < 11)
+            {
+                AddToSongBonus(2500);
+            }
+            if (NumberofDollyHits > 10 && NumberofDollyHits < 16)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofDollyHits > 15 && NumberofDollyHits < 21)
+            {
+                AddToSongBonus(3500);
+            }
+            if (NumberofDollyHits > 20)
+            {
+                AddToSongBonus(4000);
+            }
         }
         if (dollyTargets1k)
         {
@@ -619,18 +802,40 @@ void Gameplay_HandleSwitches(byte switchHit)
     case SW_SAUCER:
         if (activeSong == SONG_MODE_COAT_OF_MANY_COLORS)
         {
-            AddToSongBonus(3000);
-            PlaySound(SOUND_EFFECT_LOW_E_STRING);
+            NumberofSaucerHits += 1;
+            RPU_SetDisplayBallInPlay(NumberofSaucerHits);
+
+            if (NumberofSaucerHits > 0 && NumberofSaucerHits < 3)
+            {
+                AddToSongBonus(3000);
+            }
+            if (NumberofSaucerHits > 2 && NumberofSaucerHits < 5)
+            {
+                AddToSongBonus(4000);
+            }
+            if (NumberofSaucerHits > 4 && NumberofSaucerHits < 7)
+            {
+                AddToSongBonus(5000);
+            }
+            if (NumberofSaucerHits > 6 && NumberofSaucerHits < 9)
+            {
+                AddToSongBonus(6000);
+            }
+            if (NumberofSaucerHits > 8)
+            {
+                AddToSongBonus(7000);
+            }
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
         if (currentMode != GAME_MODE_SKILL_SHOT)
         {
             AddToCurrentScore(partonSaucer5k ? 5000 : 500);
-            PlaySound(SOUND_EFFECT_SNARE);
+            PlaySound(SOUND_EFFECT_HIGH_E_STRING);
             RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
         }
         if (currentMode == GAME_MODE_SKILL_SHOT)
         {
+            PlaySound(SOUND_EFFECT_APPLAUSE_SHORT);
             if (RPU_ReadLampState(LAMP_22K_SKILL_SHOT))
             {
                 AddToCurrentScore(22000);
@@ -643,10 +848,9 @@ void Gameplay_HandleSwitches(byte switchHit)
             {
                 AddToCurrentScore(100000);
             }
+        RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1500, true);
         }
-        PlaySound(SOUND_EFFECT_LOW_E_STRING);
-        RPU_PushToTimedSolenoidStack(SOL_SAUCER, 10, CurrentTime + 1000, true);
-
+        
         if (RPU_ReadLampState(LAMP_P_SAUCER))
         {
             Player_SpotPartonLetter(CurrentPlayer, PARTON_P);
